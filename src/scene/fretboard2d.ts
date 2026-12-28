@@ -1,6 +1,6 @@
 import {
-  BOARD_END, fretMid, fretX, FRETS, INLAY_COLOR, INLAYS, OPEN_ZONE_COLOR, POSITIONS, ROLE_COLORS, STRING_COLOR,
-  STRINGS, WOOD_COLOR,
+  BOARD_END, fretMid, fretX, FRETS, INLAY_COLOR, INLAYS, OPEN_ZONE_COLOR, POSITIONS, RING_COLORS, ROLE_COLORS,
+  STRING_COLOR, STRINGS, WOOD_COLOR,
 } from '../config';
 import type { FretWindow } from '../config';
 import { activeFretWindow } from '../selection';
@@ -104,15 +104,20 @@ function createWindowBand(svg: SVGSVGElement): (zone: FretWindow | null) => void
   };
 }
 
-function createMarkers(svg: SVGSVGElement) {
-  return POSITIONS.map(({ string, fret }) => {
-    const group = el('g', {}, svg);
-    const circle = el('circle', { cx: fretCenterX(fret), cy: stringY(string), r: MARKER_RADIUS }, group);
+function createMarkers(svg: SVGSVGElement, onPick: (positionIndex: number) => void) {
+  return POSITIONS.map(({ string, fret }, index) => {
+    const group = el('g', { class: 'marker' }, svg);
+    group.addEventListener('click', () => onPick(index));
+    const circle = el(
+      'circle',
+      { cx: fretCenterX(fret), cy: stringY(string), r: MARKER_RADIUS, stroke: 'none', 'stroke-width': 3 },
+      group,
+    );
     const text = el(
       'text',
       {
         x: fretCenterX(fret), y: stringY(string), 'text-anchor': 'middle', 'dominant-baseline': 'central',
-        fill: '#111', 'font-weight': 'bold', 'font-family': FONT_FAMILY,
+        fill: '#111', 'font-weight': 'bold', 'font-family': FONT_FAMILY, 'pointer-events': 'none',
       },
       group,
     );
@@ -121,13 +126,16 @@ function createMarkers(svg: SVGSVGElement) {
 }
 
 // Se dibuja el mástil una vez; la función devuelta solo cambia colores y textos de los marcadores
-export function createBoard2d(svg: SVGSVGElement): (infos: MarkerInfo[]) => void {
+export function createBoard2d(
+  svg: SVGSVGElement,
+  onPick: (positionIndex: number) => void,
+): (infos: MarkerInfo[]) => void {
   svg.setAttribute('viewBox', `0 0 ${BOARD_RIGHT + 20} ${BOARD_TOP + BOARD_HEIGHT + FRET_NUMBERS_ROOM}`);
   drawBoard(svg);
   drawInlays(svg);
   drawStrings(svg);
   const updateBand = createWindowBand(svg);
-  const markers = createMarkers(svg);
+  const markers = createMarkers(svg, onPick);
 
   return (infos) => {
     updateBand(activeFretWindow());
@@ -136,6 +144,7 @@ export function createBoard2d(svg: SVGSVGElement): (infos: MarkerInfo[]) => void
       if (!info) return;
       marker.group.style.display = info.visible ? '' : 'none';
       marker.circle.setAttribute('fill', ROLE_COLORS[info.role]);
+      marker.circle.setAttribute('stroke', info.ring ? RING_COLORS[info.ring] : 'none');
       // Los nombres largos (Sol#, b3) no caben en el círculo con la tipografía normal
       marker.text.setAttribute('font-size', info.text.length > 2 ? '11' : '14');
       marker.text.textContent = info.text;

@@ -85,7 +85,7 @@ export const PROGRESSIONS: Progression[] = [
     quality: 'major',
     size: 4,
     steps: [{ degree: 1 }, { degree: 4 }, { degree: 0 }],
-    about: 'The core jazz cadence. The 3rd and 7th of the V7 each move by a half step into the next chord.',
+    about: 'The core jazz cadence. The V7\'s 7th falls a half step onto the I\'s 3rd, and its 3rd rises a half step to the I\'s root, or stays put as the maj7.',
   },
   {
     name: '12-bar blues',

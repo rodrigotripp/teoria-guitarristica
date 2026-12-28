@@ -24,7 +24,8 @@ canvas {
   margin: auto;
 }
 
-[hidden] {
+[hidden],
+[data-level-hidden] {
   display: none !important;
 }
 
@@ -54,7 +55,7 @@ canvas {
   display: none;
 }
 
-#info {
+#info-card {
   position: fixed;
   left: 16px;
   bottom: 16px;
@@ -67,6 +68,56 @@ canvas {
   font-size: 14px;
   line-height: 1.5;
   pointer-events: none; /* no debe bloquear el arrastre de la cámara si queda sobre el canvas */
+}
+
+/* Los controles de sonido sí necesitan recibir clics aunque el resto de la tarjeta no */
+#info-card #sound {
+  pointer-events: auto;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #45475a;
+}
+
+#sound .sound-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+#sound .sound-row:first-child {
+  margin-top: 0;
+}
+
+#sound button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #313244;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#sound button:hover {
+  filter: brightness(1.2);
+}
+
+#sound button.playing {
+  background: #f59e0b;
+  color: #111;
+}
+
+#sound input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #f59e0b;
+}
+
+#sound .hint {
+  margin: 4px 0 0;
+  color: #9399b2;
+  font-size: 12px;
 }
 
 #info .info-title {
@@ -96,6 +147,73 @@ canvas {
   height: 10px;
   margin-right: 6px;
   border-radius: 50%;
+}
+
+#info .swatch.ring {
+  box-sizing: border-box;
+  border: 2px solid #ffffff;
+}
+
+#info .focus {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #45475a;
+}
+
+#board2d .marker {
+  cursor: pointer;
+}
+
+#share {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #313244;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#harmony .motion {
+  margin-top: 10px;
+}
+
+#harmony .move {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+#harmony .move small {
+  color: #9399b2;
+  font-size: 11px;
+}
+
+#harmony .move em {
+  margin-left: auto;
+  font-style: normal;
+  color: #f9e2af;
+}
+
+#harmony .move.held {
+  color: #ffffff;
+}
+
+#harmony .move.held em {
+  color: #a6e3a1;
+}
+
+#harmony .string-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #313244;
+  font-size: 10px;
 }
 
 #harmony-toggle {
@@ -173,7 +291,7 @@ canvas {
 #harmony .wheel {
   display: block;
   width: 100%;
-  max-width: 270px;
+  max-width: 240px;
   margin: 0 auto;
 }
 
@@ -384,7 +502,7 @@ canvas {
     height: auto;
   }
 
-  #info {
+  #info-card {
     left: 8px;
     right: 8px;
     bottom: 8px;
@@ -406,7 +524,7 @@ canvas {
     max-width: 230px;
   }
 
-  body[data-harmony] #info {
+  body[data-harmony] #info-card {
     display: none;
   }
 }

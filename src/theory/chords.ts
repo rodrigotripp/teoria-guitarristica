@@ -10,6 +10,14 @@ export const CHORDS: Record<string, readonly number[]> = {
   'Minor 7': [0, 3, 7, 10],
   'Half-diminished 7': [0, 3, 6, 10],
   'Power chord': [0, 7],
+  // Avanzados. Las notas van apiladas (R, 3ª, 5ª, 7ª, 9ª) para que la inversión se cuente igual que en los demás
+  'Major 6': [0, 4, 7, 9],
+  'Minor 6': [0, 3, 7, 9],
+  'Diminished 7': [0, 3, 6, 9],
+  'Minor-major 7': [0, 3, 7, 11],
+  'Dominant 9': [0, 4, 7, 10, 2],
+  'Major 9': [0, 4, 7, 11, 2],
+  'Minor 9': [0, 3, 7, 10, 2],
 };
 
 export const TRIADS: Record<string, readonly number[]> = {
@@ -31,9 +39,16 @@ export const CHORD_SYMBOLS: Record<string, string> = {
   'Minor 7': 'm7',
   'Half-diminished 7': 'm7b5',
   'Power chord': '5',
+  'Major 6': '6',
+  'Minor 6': 'm6',
+  'Diminished 7': 'dim7',
+  'Minor-major 7': 'm(maj7)',
+  'Dominant 9': '9',
+  'Major 9': 'maj9',
+  'Minor 9': 'm9',
 };
 
-export type ChordFunction = 'root' | 'third' | 'fifth' | 'seventh' | 'suspended';
+export type ChordFunction = 'root' | 'third' | 'fifth' | 'seventh' | 'suspended' | 'extension';
 
 // Se clasifica por intervalo y no por posición en la lista: en un sus2 el 2º grado ocupa el lugar de la 3ª
 const CHORD_FUNCTIONS: Record<number, ChordFunction> = {
@@ -50,7 +65,12 @@ const CHORD_FUNCTIONS: Record<number, ChordFunction> = {
   11: 'seventh',
 };
 
-export function chordFunction(interval: number): ChordFunction | undefined {
+// Un mismo intervalo hace de cosas distintas según el acorde: el 2 es una suspensión en un sus2 pero una 9ª
+// si el acorde ya tiene 3ª; y el 9 es la 7ª de un disminuido pero una 6ª o 13ª en los demás. Por eso se pasa el acorde.
+export function chordFunction(interval: number, chord: readonly number[] = []): ChordFunction | undefined {
+  const hasThird = chord.includes(3) || chord.includes(4);
+  if (hasThird && (interval === 2 || interval === 5)) return 'extension';
+  if (interval === 9 && !(chord.includes(3) && chord.includes(6))) return 'extension';
   return CHORD_FUNCTIONS[interval];
 }
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { POSITIONS, ROLE_COLORS } from '../config';
-import type { Role } from '../config';
+import { POSITIONS, RING_COLORS, ROLE_COLORS } from '../config';
+import type { Ring, Role } from '../config';
 import type { MarkerInfo } from '../selection';
 import { fretZ, stringX } from './fretboard';
 
@@ -31,22 +31,40 @@ function labelMaterial(text: string): THREE.SpriteMaterial {
 
 export interface Markers {
   spheres: THREE.InstancedMesh; // una sola draw call para todas las esferas
+  rings: THREE.InstancedMesh; // aro sobre las notas que se quedan entre acordes o que el usuario eligió
   labels: THREE.Sprite[]; // mismo orden que POSITIONS
   matrices: THREE.Matrix4[]; // ídem: dónde va cada instancia
+  shown: number[]; // índice en POSITIONS de cada instancia de `spheres`; sirve para saber qué nota se pulsó
 }
 
 const sphereGeometry = new THREE.SphereGeometry(0.38, 24, 16);
+// El toro nace de pie; se tumba para que rodee la esfera horizontalmente, visible desde arriba
+const ringGeometry = new THREE.TorusGeometry(0.5, 0.06, 8, 32).rotateX(Math.PI / 2);
 const roleColors = Object.fromEntries(
   Object.entries(ROLE_COLORS).map(([role, color]) => [role, new THREE.Color(color)]),
 ) as Record<Role, THREE.Color>;
+const ringColors = Object.fromEntries(
+  Object.entries(RING_COLORS).map(([ring, color]) => [ring, new THREE.Color(color)]),
+) as Record<Ring, THREE.Color>;
+
+// Las instancias visibles se reparten desde el principio y `count` marca hasta dónde se dibuja
+function instancedMesh(
+  scene: THREE.Scene,
+  geometry: THREE.BufferGeometry,
+  material: THREE.Material,
+): THREE.InstancedMesh {
+  const mesh = new THREE.InstancedMesh(geometry, material, POSITIONS.length);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.count = 0;
+  // El conjunto visible cambia, así que la esfera envolvente calculada la primera vez no sirve
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return mesh;
+}
 
 export function createMarkers(scene: THREE.Scene): Markers {
-  const spheres = new THREE.InstancedMesh(sphereGeometry, new THREE.MeshStandardMaterial(), POSITIONS.length);
-  spheres.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  spheres.count = 0;
-  // El conjunto visible cambia, así que la esfera envolvente calculada la primera vez no sirve
-  spheres.frustumCulled = false;
-  scene.add(spheres);
+  const spheres = instancedMesh(scene, sphereGeometry, new THREE.MeshStandardMaterial());
+  const rings = instancedMesh(scene, ringGeometry, new THREE.MeshBasicMaterial({ color: '#ffffff' }));
 
   const points = POSITIONS.map(({ string, fret }) => new THREE.Vector3(stringX(string), 0.2, fretZ(fret)));
   const matrices = points.map((point) => new THREE.Matrix4().makeTranslation(point));
@@ -58,12 +76,13 @@ export function createMarkers(scene: THREE.Scene): Markers {
     scene.add(label);
     return label;
   });
-  return { spheres, labels, matrices };
+  return { spheres, rings, labels, matrices, shown: [] };
 }
 
-export function updateMarkers({ spheres, labels, matrices }: Markers, infos: MarkerInfo[]): void {
+export function updateMarkers({ spheres, rings, labels, matrices, shown }: Markers, infos: MarkerInfo[]): void {
   // Las instancias se compactan: solo ocupan hueco las visibles
-  let used = 0;
+  shown.length = 0;
+  let ringed = 0;
   infos.forEach((info, i) => {
     const label = labels[i];
     const matrix = matrices[i];
@@ -71,11 +90,21 @@ export function updateMarkers({ spheres, labels, matrices }: Markers, infos: Mar
     label.visible = info.visible;
     if (!info.visible) return;
     label.material = labelMaterial(info.text);
-    spheres.setMatrixAt(used, matrix);
-    spheres.setColorAt(used, roleColors[info.role]);
-    used++;
+    spheres.setMatrixAt(shown.length, matrix);
+    spheres.setColorAt(shown.length, roleColors[info.role]);
+    shown.push(i);
+    if (info.ring) {
+      rings.setMatrixAt(ringed, matrix);
+      rings.setColorAt(ringed, ringColors[info.ring]);
+      ringed++;
+    }
   });
-  spheres.count = used;
+  spheres.count = shown.length;
   spheres.instanceMatrix.needsUpdate = true;
   if (spheres.instanceColor) spheres.instanceColor.needsUpdate = true;
+  // El raycast usa una esfera envolvente que se calcula una vez; con otro conjunto visible hay que recalcularla
+  spheres.computeBoundingSphere();
+  rings.count = ringed;
+  rings.instanceMatrix.needsUpdate = true;
+  if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
 }

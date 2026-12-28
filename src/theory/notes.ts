@@ -25,11 +25,12 @@ export function noteName(note: number, notation: Notation, flats = false): strin
   return (flats ? FLAT_NOTES : NOTES)[notation][mod12(note)] ?? '';
 }
 
-// El índice 0 es la cuerda 6 y el 5 la cuerda 1; es el inverso de cómo las numera un guitarrista
-export const OPEN_STRINGS = [4, 9, 2, 7, 11, 4] as const;
+// Afinación estándar, de la cuerda 6 (Mi grave) a la 1 (Mi agudo): el índice 0 es la cuerda 6 y el 5 la cuerda 1,
+// al revés de como las numera un guitarrista. Cada afinación guarda solo la nota de cada cuerda al aire
+export const STANDARD_TUNING: readonly number[] = [4, 9, 2, 7, 11, 4];
 
-export function noteAt(stringIndex: number, fret: number): number {
-  return mod12((OPEN_STRINGS[stringIndex] ?? 0) + fret);
+export function noteAt(stringIndex: number, fret: number, tuning: readonly number[] = STANDARD_TUNING): number {
+  return mod12((tuning[stringIndex] ?? 0) + fret);
 }
 
 export function pitchClasses(root: number, intervals: readonly number[]): Set<number> {

@@ -1,15 +1,17 @@
-import { STRINGS } from './config';
+import { ROLE_LABELS, STRINGS } from './config';
 import { nameOf } from './naming';
+import { progressionMotion, currentTuning } from './selection';
 import { markDirty, state } from './state';
 import { svgEl, svgRoot } from './svg';
-import { diatonicChords } from './theory/chords';
+import { chordFunction, diatonicChords } from './theory/chords';
 import type { DiatonicChord } from './theory/chords';
 import {
   FIFTHS_ORDER, HARMONIC_FUNCTIONS, keyScale, keySignature, majorTonicOf, PROGRESSIONS, prefersFlats,
   relativeMajor, relativeMinor, resolveProgression,
 } from './theory/harmony';
 import type { Key } from './theory/harmony';
-import { noteName } from './theory/notes';
+import { noteName, semitonesFrom } from './theory/notes';
+import { hasStandardSpacing } from './theory/tunings';
 
 const CENTER = 150;
 const OUTER_RING = [100, 146] as const; // tonalidades mayores
@@ -68,9 +70,19 @@ interface Segment {
 
 const FUNCTION_CLASSES = { Tonic: 'fn-tonic', Subdominant: 'fn-sub', Dominant: 'fn-dom' } as const;
 
+const chordName = (chord: DiatonicChord): string => `${nameOf(chord.root)}${chord.suffix}`;
+
+// Qué papel tiene una nota dentro de un acorde: 3ª, 7ª, etc.
+function roleIn(chord: DiatonicChord, note: number): string {
+  return ROLE_LABELS[chordFunction(semitonesFrom(chord.root, note), chord.intervals) ?? 'tone'];
+}
+
 // Panel lateral que maneja el estado existente: elegir una tonalidad, un acorde o un paso de una progresión
 // cambia la vista y los filtros, y el mástil lo dibuja igual que si lo hubieras elegido en los selectores
-export function createHarmony(container: HTMLElement, syncControls: () => void): () => void {
+export function createHarmony(
+  container: HTMLElement,
+  syncControls: () => void,
+): { render: () => void; goToStep: (index: number) => void } {
   const toggle = document.getElementById('harmony-toggle') as HTMLElement;
 
   function commit(): void {
@@ -78,11 +90,17 @@ export function createHarmony(container: HTMLElement, syncControls: () => void):
     markDirty();
   }
 
+  // El panel se abre o se cierra desde aquí, pero también desde fuera (el nivel o un enlace guardado lo dejan cerrado o abierto)
+  function applyOpen(): void {
+    container.hidden = !state.harmony.open;
+    toggle.setAttribute('aria-expanded', String(state.harmony.open));
+    document.body.toggleAttribute('data-harmony', state.harmony.open);
+  }
+
   function setOpen(open: boolean): void {
     state.harmony.open = open;
-    container.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    document.body.toggleAttribute('data-harmony', open);
+    applyOpen();
+    markDirty();
   }
 
   function selectKey(key: Key): void {
@@ -206,6 +224,7 @@ export function createHarmony(container: HTMLElement, syncControls: () => void):
   const steps = h('div', 'steps');
   stepNav.append(previous, steps, next);
   const about = h('p', 'hint');
+  const motion = h('div', 'motion');
 
   const fifthButton = button('action');
   const guitarTip = h(
@@ -230,6 +249,7 @@ export function createHarmony(container: HTMLElement, syncControls: () => void):
     ),
     h('label', 'field', 'Progression', presetSelect),
     stepNav,
+    motion,
     about,
     guitarTip,
     fifthButton,
@@ -268,13 +288,13 @@ export function createHarmony(container: HTMLElement, syncControls: () => void):
 
   function renderChords(key: Key): void {
     const chords = diatonicChords(key.tonic, keyScale(key), state.harmony.sevenths ? 4 : 3);
-    const signature = chords.map((c) => `${c.numeral}${nameOf(c.root)}${c.suffix}`).join('|');
+    const signature = chords.map((c) => `${c.numeral}${chordName(c)}`).join('|');
     if (signature !== chordSignature) {
       chordSignature = signature;
       chordGrid.replaceChildren(
         ...chords.map((chord, i) => {
           const fn = HARMONIC_FUNCTIONS[i] ?? 'Tonic';
-          const item = button(`chord ${FUNCTION_CLASSES[fn]}`, h('small', '', chord.numeral), `${nameOf(chord.root)}${chord.suffix}`);
+          const item = button(`chord ${FUNCTION_CLASSES[fn]}`, h('small', '', chord.numeral), chordName(chord));
           item.title = fn;
           item.addEventListener('click', () => selectChord(chord));
           return item;
@@ -298,12 +318,12 @@ export function createHarmony(container: HTMLElement, syncControls: () => void):
     presetSelect.value = state.progression && state.harmony.preset !== null ? String(state.harmony.preset) : '';
 
     const progression = state.progression;
-    const signature = progression ? progression.chords.map((c) => `${c.numeral}${nameOf(c.root)}${c.suffix}`).join('|') : '';
+    const signature = progression ? progression.chords.map((c) => `${c.numeral}${chordName(c)}`).join('|') : '';
     if (signature !== stepSignature) {
       stepSignature = signature;
       steps.replaceChildren(
         ...(progression?.chords ?? []).map((chord, i) => {
-          const chip = button('chip', h('small', '', chord.numeral), `${nameOf(chord.root)}${chord.suffix}`);
+          const chip = button('chip', h('small', '', chord.numeral), chordName(chord));
           chip.addEventListener('click', () => applyStep(i));
           return chip;
         }),
@@ -316,7 +336,51 @@ export function createHarmony(container: HTMLElement, syncControls: () => void):
     about.hidden = !preset;
   }
 
-  return function render(): void {
+  // Qué hace cada dedo al pasar del acorde anterior al actual, cuerda por cuerda
+  function renderMotion(): void {
+    motion.hidden = !state.progression;
+    if (!state.progression) return;
+    const heading = h('strong', '', 'Voice leading');
+
+    if (state.stringSet === null) {
+      motion.replaceChildren(heading, h('p', 'hint', 'Pick a group in Strings to see how the hand moves between chords.'));
+      return;
+    }
+    const move = progressionMotion();
+    if (!move) {
+      motion.replaceChildren(heading, h('p', 'hint', 'This is the first chord. Go to the next one to see the movement.'));
+      return;
+    }
+
+    const stays = move.moves.filter((m) => m.from === m.to).length;
+    // La cuerda 1 (la más aguda) primero, como se lee en una tablatura
+    const rows = [...move.moves]
+      .sort((a, b) => b.string - a.string)
+      .map((m) => {
+        const delta = m.to - m.from;
+        const arrow = delta === 0 ? 'stays' : `${delta > 0 ? '↑' : '↓'}${Math.abs(delta)}`;
+        const row = h(
+          'div',
+          delta === 0 ? 'move held' : 'move',
+          h('span', 'string-no', String(STRINGS - m.string)),
+          `${nameOf(m.fromNote)} `,
+          h('small', '', roleIn(move.from, m.fromNote)),
+          ' → ',
+          `${nameOf(m.toNote)} `,
+          h('small', '', roleIn(move.to, m.toNote)),
+          h('em', '', arrow),
+        );
+        row.title = delta === 0 ? 'The finger stays on the same fret' : `${Math.abs(delta)} half steps ${delta > 0 ? 'up' : 'down'}`;
+        return row;
+      });
+    motion.replaceChildren(
+      heading,
+      h('p', 'hint', `${chordName(move.from)} → ${chordName(move.to)} · ${stays} of ${move.moves.length} fingers stay put`),
+      ...rows,
+    );
+  }
+
+  function render(): void {
     const key = state.harmony.key;
     keyLine.textContent =
       `${nameOf(key.tonic)} ${key.quality} · ${signatureText(key)} · ` +
@@ -325,8 +389,20 @@ export function createHarmony(container: HTMLElement, syncControls: () => void):
         : `relative major: ${nameOf(relativeMajor(key.tonic))}`);
     chordsSelect.value = state.harmony.sevenths ? '1' : '0';
     fifthButton.textContent = `Show ${nameOf(key.tonic)} and its fifth on the neck`;
+    // Lo de las cuartas y las quintas solo es cierto mientras las cuerdas guarden la afinación estándar
+    const standard = hasStandardSpacing(currentTuning());
+    guitarTip.hidden = !standard;
+    fifthButton.hidden = !standard;
+    applyOpen();
     renderWheel(key);
     renderChords(key);
     renderProgression(key);
+    renderMotion();
+  }
+
+  return {
+    render,
+    // Lo necesita la reproducción en bucle: cambiar de acorde debe actualizar también los selectores y el mástil
+    goToStep: applyStep,
   };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-const canvas = document.getElementById('game') as HTMLCanvasElement;
+export const canvas = document.getElementById('game') as HTMLCanvasElement;
 
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 // Más de 2 píxeles por píxel CSS no se nota a simple vista y encarece cada frame en pantallas muy densas

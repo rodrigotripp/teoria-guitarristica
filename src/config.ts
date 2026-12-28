@@ -49,7 +49,7 @@ export const FRET_WINDOWS: FretWindow[] = [
   { from: 11, to: 15 },
 ];
 
-export type Role = ChordFunction | 'characteristic' | 'tone';
+export type Role = ChordFunction | 'characteristic' | 'tone' | 'backdrop' | 'ghost';
 
 // Compartidos por las vistas 3D y 2D para que un color signifique lo mismo en ambas
 export const ROLE_COLORS: Record<Role, string> = {
@@ -58,8 +58,11 @@ export const ROLE_COLORS: Record<Role, string> = {
   fifth: '#4ade80',
   seventh: '#c084fc',
   suspended: '#facc15',
+  extension: '#2dd4bf',
   characteristic: '#f472b6',
   tone: '#4ade80',
+  backdrop: '#94a3b8',
+  ghost: '#475569',
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -68,9 +71,16 @@ export const ROLE_LABELS: Record<Role, string> = {
   fifth: '5th',
   seventh: '7th',
   suspended: '2nd / 4th',
+  extension: '6th / 9th / 11th / 13th',
   characteristic: 'Characteristic',
   tone: 'Scale note',
+  backdrop: 'Key scale',
+  ghost: 'Same note elsewhere',
 };
+
+// Aros que se dibujan sobre una nota: el dedo que se queda entre dos acordes, y la nota que el usuario eligió
+export type Ring = 'held' | 'focus';
+export const RING_COLORS: Record<Ring, string> = { held: '#ffffff', focus: '#facc15' };
 
 export const OPEN_ZONE_COLOR = '#4ade80';
 export const WOOD_COLOR = '#5c3a21';

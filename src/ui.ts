@@ -1,15 +1,19 @@
 import { FRET_WINDOWS, STRINGS } from './config';
+import { atLeast, availableShapes, availableViews, enforceLevel, LEVEL_LABELS, LEVELS } from './levels';
+import type { Level } from './levels';
 import { nameOf } from './naming';
+import { saveState } from './persistence';
 import { activeChord, chordSize } from './selection';
-import { markDirty, state } from './state';
+import { markDirty, state, toggleFocus } from './state';
 import type { Display, LabelMode } from './state';
 import { diatonicChords } from './theory/chords';
 import type { Notation } from './theory/notes';
 import { SHAPES } from './theory/shapes';
 import type { View } from './theory/shapes';
+import { TUNINGS } from './theory/tunings';
 
 const SHAPE_LABELS: Record<View, string> = { scale: 'Scale', mode: 'Mode', chord: 'Chord', triad: 'Triad' };
-const INVERSION_LABELS = ['Root position', '1st inversion', '2nd inversion', '3rd inversion'];
+const INVERSION_LABELS = ['Root position', '1st inversion', '2nd inversion', '3rd inversion', '4th inversion'];
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -47,8 +51,11 @@ function initPanel(): void {
     },
     true,
   );
+  // Escape devuelve la pantalla a su estado normal: cierra el menú y suelta la nota elegida
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') setOpen(false);
+    if (event.key !== 'Escape') return;
+    setOpen(false);
+    if (state.focus) toggleFocus(null);
   });
 }
 
@@ -57,15 +64,36 @@ function initDisplayToggle(): void {
   const board2d = byId('board2d-scroll');
   const select = byId<HTMLSelectElement>('display');
 
-  select.addEventListener('change', () => {
-    state.display = select.value as Display;
+  function apply(): void {
     canvas.toggleAttribute('hidden', state.display !== '3d');
     board2d.toggleAttribute('hidden', state.display !== '2d');
+  }
+  select.value = state.display;
+  apply();
+  select.addEventListener('change', () => {
+    state.display = select.value as Display;
+    apply();
+  });
+}
+
+function initShare(): void {
+  const button = byId('share');
+  button.addEventListener('click', async () => {
+    const label = button.textContent;
+    saveState(); // el enlace debe reflejar justo lo que se ve ahora
+    try {
+      await navigator.clipboard.writeText(location.href);
+      button.textContent = 'Copied!';
+    } catch {
+      button.textContent = 'Copy the address bar';
+    }
+    setTimeout(() => (button.textContent = label), 1800);
   });
 }
 
 // Devuelve la función que vuelca el estado en los selectores: el panel de armonía cambia el estado por su cuenta
 function initSelectors(): () => void {
+  const levelSelect = byId<HTMLSelectElement>('level');
   const rootSelect = byId<HTMLSelectElement>('root');
   const viewSelect = byId<HTMLSelectElement>('view');
   const shapeSelect = byId<HTMLSelectElement>('shape');
@@ -76,10 +104,36 @@ function initSelectors(): () => void {
   const stringSetSelect = byId<HTMLSelectElement>('string-set');
   const inversionWrap = byId('inversion-wrap');
   const inversionSelect = byId<HTMLSelectElement>('inversion');
+  const backdropWrap = byId('backdrop-wrap');
+  const backdropSelect = byId<HTMLSelectElement>('backdrop');
   const fretWindowSelect = byId<HTMLSelectElement>('fret-window');
+  const tuningSelect = byId<HTMLSelectElement>('tuning');
   const notationSelect = byId<HTMLSelectElement>('notation');
   const accidentalsSelect = byId<HTMLSelectElement>('accidentals');
   const labelsSelect = byId<HTMLSelectElement>('labels');
+
+  // Lo que se ofrece depende del nivel; el HTML marca cada control con el nivel mínimo en data-min-level
+  function applyLevelVisibility(): void {
+    document.querySelectorAll<HTMLElement>('[data-min-level]').forEach((element) => {
+      const minimum = element.dataset.minLevel as Level;
+      element.toggleAttribute('data-level-hidden', !atLeast(state.level, minimum));
+    });
+  }
+
+  function fillStatic(): void {
+    levelSelect.replaceChildren(...LEVELS.map((level) => new Option(LEVEL_LABELS[level], level)));
+    tuningSelect.replaceChildren(...TUNINGS.map((tuning, i) => new Option(tuning.name, String(i))));
+    fretWindowSelect.replaceChildren(
+      new Option('All frets', ''),
+      ...FRET_WINDOWS.map((zone, i) => new Option(`${zone.from}–${zone.to}`, String(i))),
+    );
+  }
+
+  function fillViews(): void {
+    viewSelect.replaceChildren(
+      ...availableViews(state.level).map((view) => new Option(SHAPE_LABELS[view], view, false, view === state.view)),
+    );
+  }
 
   function fillRoots(): void {
     rootSelect.replaceChildren(
@@ -87,15 +141,8 @@ function initSelectors(): () => void {
     );
   }
 
-  function fillFretWindows(): void {
-    fretWindowSelect.replaceChildren(
-      new Option('All frets', ''),
-      ...FRET_WINDOWS.map((zone, i) => new Option(`${zone.from}–${zone.to}`, String(i))),
-    );
-  }
-
   function fillShapes(): void {
-    const names = Object.keys(SHAPES[state.view]);
+    const names = availableShapes(state.view, state.level);
     shapeSelect.replaceChildren(...names.map((name) => new Option(name, name, false, name === state.shape)));
     shapeLabel.textContent = SHAPE_LABELS[state.view];
   }
@@ -128,7 +175,16 @@ function initSelectors(): () => void {
     );
   }
 
-  // Cuerdas e inversión solo tienen sentido con un acorde en pantalla, y sus opciones dependen de cuántas notas tiene
+  // La tonalidad cambia desde el círculo de quintas, así que la opción de fondo la nombra para que se sepa cuál es
+  function fillBackdrop(): void {
+    const { tonic, quality } = state.harmony.key;
+    backdropSelect.replaceChildren(
+      new Option('None', '', false, !state.backdrop),
+      new Option(`Key scale: ${nameOf(tonic)} ${quality}`, 'key', false, state.backdrop),
+    );
+  }
+
+  // Cuerdas, inversión y fondo solo tienen sentido con un acorde en pantalla, y sus opciones dependen de cuántas notas tiene
   function refreshChordControls(): void {
     const size = chordSize();
     // Al pasar de una tríada a un acorde de 7ª (o al revés) la selección anterior puede dejar de existir
@@ -136,15 +192,24 @@ function initSelectors(): () => void {
     if (state.inversion !== null && state.inversion >= size) state.inversion = null;
     fillStringSets(size);
     fillInversions(size);
+    fillBackdrop();
     degreeWrap.hidden = state.view !== 'mode';
     stringSetWrap.hidden = activeChord() === null;
+    backdropWrap.hidden = activeChord() === null;
     // En una progresión la forma la elige la cercanía al acorde anterior, no la inversión
     inversionWrap.hidden = activeChord() === null || state.stringSet === null || state.progression !== null;
   }
 
   function syncControls(): void {
-    viewSelect.value = state.view;
+    enforceLevel();
+    applyLevelVisibility();
+    levelSelect.value = state.level;
+    tuningSelect.value = String(state.tuning);
     accidentalsSelect.value = state.flats ? 'flat' : 'sharp';
+    notationSelect.value = state.notation;
+    labelsSelect.value = state.labels;
+    fretWindowSelect.value = state.fretWindow === null ? '' : String(state.fretWindow);
+    fillViews();
     fillRoots();
     fillShapes();
     fillDegrees();
@@ -153,14 +218,18 @@ function initSelectors(): () => void {
 
   // Cada vista tiene su propio catálogo: se vuelve al primero para no dejar un `shape` que no existe en la nueva
   function applyView(): void {
-    state.shape = Object.keys(SHAPES[state.view])[0] ?? '';
+    state.shape = availableShapes(state.view, state.level)[0] ?? '';
     state.degree = null;
     syncControls();
   }
 
-  fillFretWindows();
-  applyView();
+  fillStatic();
+  syncControls();
 
+  onChange(levelSelect, () => {
+    state.level = levelSelect.value as Level;
+    syncControls();
+  });
   // Cambiar a mano la tónica o el acorde deja de ser seguir la progresión
   onChange(rootSelect, () => {
     state.root = Number(rootSelect.value);
@@ -190,18 +259,26 @@ function initSelectors(): () => void {
   onChange(inversionSelect, () => {
     state.inversion = optionalNumber(inversionSelect.value);
   });
+  onChange(backdropSelect, () => {
+    state.backdrop = backdropSelect.value === 'key';
+  });
   onChange(fretWindowSelect, () => {
     state.fretWindow = optionalNumber(fretWindowSelect.value);
+  });
+  onChange(tuningSelect, () => {
+    state.tuning = Number(tuningSelect.value);
   });
   onChange(notationSelect, () => {
     state.notation = notationSelect.value as Notation;
     fillRoots();
     fillDegrees();
+    fillBackdrop();
   });
   onChange(accidentalsSelect, () => {
     state.flats = accidentalsSelect.value === 'flat';
     fillRoots();
     fillDegrees();
+    fillBackdrop();
   });
   onChange(labelsSelect, () => {
     state.labels = labelsSelect.value as LabelMode;
@@ -213,5 +290,6 @@ function initSelectors(): () => void {
 export function initUi(): { syncControls: () => void } {
   initPanel();
   initDisplayToggle();
+  initShare();
   return { syncControls: initSelectors() };
 }

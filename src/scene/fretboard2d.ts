@@ -5,8 +5,8 @@ import {
 import type { FretWindow } from '../config';
 import { activeFretWindow } from '../selection';
 import type { MarkerInfo } from '../selection';
+import { svgEl as el } from '../svg';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const FONT_FAMILY = 'system-ui, sans-serif';
 const SCALE = 48; // píxeles SVG por unidad de fretX
 const PAD_LEFT = 80; // sitio para las cuerdas al aire, que van antes del cejuelo
@@ -28,17 +28,6 @@ function stringY(stringIndex: number): number {
 
 function fretCenterX(fret: number): number {
   return fret === 0 ? OPEN_MARKER_X : PAD_LEFT + fretMid(fret) * SCALE;
-}
-
-function el<T extends keyof SVGElementTagNameMap>(
-  tag: T,
-  attrs: Record<string, string | number>,
-  parent: SVGElement,
-): SVGElementTagNameMap[T] {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
-  parent.appendChild(node);
-  return node;
 }
 
 function drawBoard(svg: SVGSVGElement): void {

@@ -46,8 +46,16 @@
           <option value="solfege">Do Re Mi</option>
         </select>
       </label>
+      <label>Accidentals
+        <select id="accidentals">
+          <option value="sharp">Sharps ♯</option>
+          <option value="flat">Flats ♭</option>
+        </select>
+      </label>
+      <button id="harmony-toggle" type="button" aria-expanded="false" aria-controls="harmony">Harmony</button>
     </div>
   </div>
+  <aside id="harmony" aria-label="Harmony" hidden></aside>
   <aside id="info" aria-live="polite"></aside>
   <script type="module" src="/src/main.ts"></script>
 </body>

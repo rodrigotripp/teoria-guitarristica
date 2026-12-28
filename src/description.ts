@@ -1,9 +1,9 @@
 import type { Role } from './config';
+import { nameOf } from './naming';
 import { activeChord } from './selection';
 import { state } from './state';
-import { CHORD_SYMBOLS, chordFunction, diatonicTriads } from './theory/chords';
+import { CHORD_SYMBOLS, chordFunction, diatonicChords } from './theory/chords';
 import { degreeName, intervalName } from './theory/intervals';
-import { noteName } from './theory/notes';
 import { SHAPES } from './theory/shapes';
 
 export interface Description {
@@ -14,24 +14,25 @@ export interface Description {
 }
 
 function chordTitle(rootName: string): string {
-  if (state.view === 'chord') return `${rootName} ${state.shape} · ${rootName}${CHORD_SYMBOLS[state.shape] ?? ''}`;
+  const step = state.progression ? `Step ${state.progression.index + 1}/${state.progression.chords.length} · ` : '';
+  if (state.view === 'chord') {
+    return `${step}${rootName} ${state.shape} · ${rootName}${CHORD_SYMBOLS[state.shape] ?? ''}`;
+  }
   if (state.view === 'triad') return `${rootName} ${state.shape} triad`;
 
-  const triad = diatonicTriads(state.root, SHAPES.mode[state.shape] ?? [])[state.degree ?? 0];
-  const modeRoot = noteName(state.root, state.notation);
-  return `${triad?.numeral ?? ''} · ${rootName}${triad?.suffix ?? ''}  (in ${modeRoot} ${state.shape})`;
+  const chord = diatonicChords(state.root, SHAPES.mode[state.shape] ?? [])[state.degree ?? 0];
+  return `${chord?.numeral ?? ''} · ${rootName}${chord?.suffix ?? ''}  (in ${nameOf(state.root)} ${state.shape})`;
 }
 
 // Lo que explica la tarjeta de información: qué se está viendo, de qué notas se forma y qué significa cada color
 export function describeSelection(): Description {
   const chord = activeChord();
   if (chord) {
-    const rootName = noteName(chord.root, state.notation);
     const functions = chord.intervals.map((interval) => chordFunction(interval) ?? 'tone');
     return {
-      title: chordTitle(rootName),
+      title: chordTitle(nameOf(chord.root)),
       formula: chord.intervals.map((interval) => intervalName(chord.root + interval, chord.root)).join(' '),
-      notes: chord.intervals.map((interval) => noteName(chord.root + interval, state.notation)).join(' '),
+      notes: chord.intervals.map((interval) => nameOf(chord.root + interval)).join(' '),
       legend: [...new Set(functions)],
     };
   }
@@ -39,7 +40,7 @@ export function describeSelection(): Description {
   const intervals = SHAPES[state.view][state.shape] ?? [];
   const isMode = state.view === 'mode';
   return {
-    title: `${noteName(state.root, state.notation)} ${state.shape}`,
+    title: `${nameOf(state.root)} ${state.shape}`,
     formula: intervals
       .map((interval) =>
         isMode
@@ -47,7 +48,7 @@ export function describeSelection(): Description {
           : intervalName(state.root + interval, state.root),
       )
       .join(' '),
-    notes: intervals.map((interval) => noteName(state.root + interval, state.notation)).join(' '),
+    notes: intervals.map((interval) => nameOf(state.root + interval)).join(' '),
     legend: isMode ? ['root', 'characteristic', 'tone'] : ['root', 'tone'],
   };
 }

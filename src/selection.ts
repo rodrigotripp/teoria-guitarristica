@@ -1,26 +1,23 @@
 import { FRET_WINDOWS, FRETS, POSITIONS } from './config';
 import type { FretWindow, Role } from './config';
+import { nameOf } from './naming';
 import { state } from './state';
-import { chordFunction, diatonicTriads } from './theory/chords';
+import { chordFunction, diatonicChords } from './theory/chords';
+import type { ChordShape } from './theory/chords';
 import { degreeName, intervalName } from './theory/intervals';
-import { noteAt, noteName, pitchClasses, semitonesFrom } from './theory/notes';
+import { noteAt, pitchClasses, semitonesFrom } from './theory/notes';
 import { MODE_CHARACTERISTIC } from './theory/scales';
 import { SHAPES } from './theory/shapes';
-import { chordVoicings } from './theory/voicings';
-
-export interface ActiveChord {
-  root: number;
-  intervals: readonly number[];
-}
+import { chordVoicings, voiceProgression } from './theory/voicings';
 
 // Chord, Triad y el grado elegido en un modo producen lo mismo: un acorde que dibujar y filtrar
-export function activeChord(): ActiveChord | null {
+export function activeChord(): ChordShape | null {
   if (state.view === 'chord' || state.view === 'triad') {
     return { root: state.root, intervals: SHAPES[state.view][state.shape] ?? [] };
   }
   if (state.view === 'mode' && state.degree !== null) {
-    const triad = diatonicTriads(state.root, SHAPES.mode[state.shape] ?? [])[state.degree];
-    return triad ? { root: triad.root, intervals: triad.intervals } : null;
+    const chord = diatonicChords(state.root, SHAPES.mode[state.shape] ?? [])[state.degree];
+    return chord ? { root: chord.root, intervals: chord.intervals } : null;
   }
   return null;
 }
@@ -35,8 +32,8 @@ const isInside = (fret: number, zone: FretWindow | null): boolean =>
 const positionKey = (string: number, fret: number): string => `${string}:${fret}`;
 
 // Se filtra por posición y no por nota: la misma nota existe en otras cuerdas fuera del grupo elegido.
-// Una forma solo cuenta si cabe entera en la ventana; mostrarla a medias confundiría más que ocultarla.
-function voicingPositions(chord: ActiveChord, stringSet: number, zone: FretWindow | null): Set<string> {
+// Una forma solo cuenta si cabe entera en la zona; mostrarla a medias confundiría más que ocultarla.
+function voicingPositions(chord: ChordShape, stringSet: number, zone: FretWindow | null): Set<string> {
   const keys = new Set<string>();
   for (const voicing of chordVoicings(chord.root, chord.intervals, stringSet, FRETS)) {
     if (state.inversion !== null && voicing.inversion !== state.inversion) continue;
@@ -46,7 +43,21 @@ function voicingPositions(chord: ActiveChord, stringSet: number, zone: FretWindo
   return keys;
 }
 
-function noteRole(interval: number, chord: ActiveChord | null, characteristic: number | undefined): Role {
+// En una progresión no se muestran todas las formas sino una: la más cercana a la del acorde anterior
+function progressionPositions(
+  progression: { chords: ChordShape[]; index: number },
+  stringSet: number,
+  zone: FretWindow | null,
+): Set<string> {
+  const start = zone ? (zone.from + zone.to) / 2 : 5;
+  const voicings = voiceProgression(progression.chords, stringSet, FRETS, start, (v) =>
+    v.positions.every((p) => isInside(p.fret, zone)),
+  );
+  const voicing = voicings[progression.index];
+  return new Set((voicing?.positions ?? []).map((p) => positionKey(p.string, p.fret)));
+}
+
+function noteRole(interval: number, chord: ChordShape | null, characteristic: number | undefined): Role {
   if (chord) return chordFunction(interval) ?? 'tone';
   if (interval === 0) return 'root';
   if (interval === characteristic) return 'characteristic';
@@ -67,7 +78,12 @@ export function computeMarkers(): MarkerInfo[] {
   const shownRoot = chord?.root ?? state.root;
   const inShape = pitchClasses(shownRoot, chord?.intervals ?? intervals);
   const zone = activeFretWindow();
-  const voicingKeys = chord && state.stringSet !== null ? voicingPositions(chord, state.stringSet, zone) : null;
+  const voicingKeys =
+    chord && state.stringSet !== null
+      ? state.progression
+        ? progressionPositions(state.progression, state.stringSet, zone)
+        : voicingPositions(chord, state.stringSet, zone)
+      : null;
   const showingMode = state.view === 'mode' && !chord;
   const characteristic = showingMode ? MODE_CHARACTERISTIC[state.shape] : undefined;
 
@@ -81,7 +97,7 @@ export function computeMarkers(): MarkerInfo[] {
         ? voicingKeys.has(positionKey(string, fret))
         : inShape.has(note) && isInside(fret, zone),
       role: noteRole(semitonesFrom(shownRoot, note), chord, characteristic),
-      text: state.labels === 'intervals' ? intervalText : noteName(note, state.notation),
+      text: state.labels === 'intervals' ? intervalText : nameOf(note),
     };
   });
 }

@@ -3,6 +3,11 @@ export const NOTES = {
   solfege: ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'],
 } as const;
 
+const FLAT_NOTES = {
+  letter: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'],
+  solfege: ['Do', 'Reb', 'Re', 'Mib', 'Mi', 'Fa', 'Solb', 'Sol', 'Lab', 'La', 'Sib', 'Si'],
+} as const;
+
 export type Notation = keyof typeof NOTES;
 
 // El % de JS devuelve negativos con restas; las notas son un ciclo de 12 y siempre las queremos en 0-11
@@ -14,9 +19,10 @@ export function semitonesFrom(root: number, note: number): number {
   return mod12(note - root);
 }
 
-// Las notas son números 0-11 (semitonos desde Do): así escalas y acordes se reducen a sumas
-export function noteName(note: number, notation: Notation): string {
-  return NOTES[notation][mod12(note)] ?? '';
+// Las notas son números 0-11 (semitonos desde Do): así escalas y acordes se reducen a sumas.
+// La misma nota se escribe distinto según la tonalidad (Ab en una tonalidad de bemoles, G# en una de sostenidos)
+export function noteName(note: number, notation: Notation, flats = false): string {
+  return (flats ? FLAT_NOTES : NOTES)[notation][mod12(note)] ?? '';
 }
 
 // El índice 0 es la cuerda 6 y el 5 la cuerda 1; es el inverso de cómo las numera un guitarrista

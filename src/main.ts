@@ -1,4 +1,5 @@
 import './style.css';
+import { createHarmony } from './harmony';
 import { createInfo } from './info';
 import { describeSelection } from './description';
 import { createBoard2d } from './scene/fretboard2d';
@@ -10,7 +11,8 @@ import { initUi } from './ui';
 
 const updateBoard2d = createBoard2d(document.getElementById('board2d') as unknown as SVGSVGElement);
 const updateInfo = createInfo(document.getElementById('info') as HTMLElement);
-initUi();
+const { syncControls } = initUi();
+const renderHarmony = createHarmony(document.getElementById('harmony') as HTMLElement, syncControls);
 
 // Three.js pesa más que todo el resto: se descarga aparte y solo si se usa la vista 3D
 let view3d: View3d | null = null;
@@ -34,6 +36,7 @@ function loop(): void {
     latest = computeMarkers();
     updateBoard2d(latest);
     updateInfo(describeSelection());
+    renderHarmony();
     view3d?.update(latest);
   }
 

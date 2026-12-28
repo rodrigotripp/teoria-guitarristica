@@ -8,6 +8,8 @@ export const CHORDS: Record<string, readonly number[]> = {
   'Dominant 7': [0, 4, 7, 10],
   'Major 7': [0, 4, 7, 11],
   'Minor 7': [0, 3, 7, 10],
+  'Half-diminished 7': [0, 3, 6, 10],
+  'Power chord': [0, 7],
 };
 
 export const TRIADS: Record<string, readonly number[]> = {
@@ -27,6 +29,8 @@ export const CHORD_SYMBOLS: Record<string, string> = {
   'Dominant 7': '7',
   'Major 7': 'maj7',
   'Minor 7': 'm7',
+  'Half-diminished 7': 'm7b5',
+  'Power chord': '5',
 };
 
 export type ChordFunction = 'root' | 'third' | 'fifth' | 'seventh' | 'suspended';
@@ -50,33 +54,53 @@ export function chordFunction(interval: number): ChordFunction | undefined {
   return CHORD_FUNCTIONS[interval];
 }
 
-export interface DiatonicTriad {
-  degree: number; // 0-6
+export interface ChordShape {
   root: number;
-  intervals: readonly number[]; // relativos a la raíz de la tríada, no a la tónica del modo
-  numeral: string;
-  suffix: string; // para nombrar el acorde: '', 'm', '°', '+'
+  intervals: readonly number[]; // relativos a la raíz del acorde, no a la tónica de la tonalidad
 }
 
-interface TriadQuality {
+export interface DiatonicChord extends ChordShape {
+  degree: number; // 0-6
+  shape: string; // clave en CHORDS
+  numeral: string;
+  suffix: string; // para nombrar el acorde: '', 'm', '°', '7'...
+}
+
+interface ChordQuality {
+  shape: string;
   suffix: string;
   upperCase: boolean;
   mark: string;
 }
 
-// La clave son los intervalos de la 3ª y la 5ª sobre la raíz de la tríada
-const TRIAD_QUALITIES: Record<string, TriadQuality> = {
-  '4,7': { suffix: '', upperCase: true, mark: '' },
-  '3,7': { suffix: 'm', upperCase: false, mark: '' },
-  '3,6': { suffix: '°', upperCase: false, mark: '°' },
-  '4,8': { suffix: '+', upperCase: true, mark: '+' },
+// La clave son los intervalos del acorde; el numeral es en mayúscula si la 3ª es mayor y en minúscula si es menor
+const CHORD_QUALITIES: Record<string, ChordQuality> = {
+  '0,4,7': { shape: 'Major', suffix: '', upperCase: true, mark: '' },
+  '0,3,7': { shape: 'Minor', suffix: 'm', upperCase: false, mark: '' },
+  '0,3,6': { shape: 'Diminished', suffix: '°', upperCase: false, mark: '°' },
+  '0,4,8': { shape: 'Augmented', suffix: '+', upperCase: true, mark: '+' },
+  '0,4,7,11': { shape: 'Major 7', suffix: 'maj7', upperCase: true, mark: 'maj7' },
+  '0,3,7,10': { shape: 'Minor 7', suffix: 'm7', upperCase: false, mark: '7' },
+  '0,4,7,10': { shape: 'Dominant 7', suffix: '7', upperCase: true, mark: '7' },
+  '0,3,6,10': { shape: 'Half-diminished 7', suffix: 'ø7', upperCase: false, mark: 'ø7' },
 };
-const UNKNOWN_QUALITY: TriadQuality = { suffix: '', upperCase: true, mark: '' };
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] as const;
 
-// Apila terceras saltando de grado en grado (i, i+2, i+4); solo tiene sentido en escalas de 7 notas
-export function diatonicTriads(root: number, scale: readonly number[]): DiatonicTriad[] {
+// Nombre y numeral romano de un acorde construido sobre un grado; sirve también para acordes que no son diatónicos
+export function describeChord(degree: number, intervals: readonly number[]): Pick<DiatonicChord, 'shape' | 'numeral' | 'suffix'> {
+  const roman = ROMAN[degree] ?? '';
+  const quality = CHORD_QUALITIES[intervals.join(',')];
+  if (!quality) return { shape: '', numeral: roman, suffix: '' };
+  return {
+    shape: quality.shape,
+    numeral: (quality.upperCase ? roman : roman.toLowerCase()) + quality.mark,
+    suffix: quality.suffix,
+  };
+}
+
+// Apila terceras saltando de grado en grado (i, i+2, i+4, i+6); solo tiene sentido en escalas de 7 notas
+export function diatonicChords(root: number, scale: readonly number[], size = 3): DiatonicChord[] {
   const semitonesAbove = (from: number, steps: number): number => {
     const index = from + steps;
     // Al pasar de la octava hay que sumar 12 para que el intervalo salga positivo
@@ -84,19 +108,9 @@ export function diatonicTriads(root: number, scale: readonly number[]): Diatonic
   };
 
   return scale.map((degreeSemitones, degree) => {
-    const intervals = [
-      0,
-      semitonesAbove(degree, 2) - degreeSemitones,
-      semitonesAbove(degree, 4) - degreeSemitones,
-    ];
-    const quality = TRIAD_QUALITIES[intervals.slice(1).join(',')] ?? UNKNOWN_QUALITY;
-    const roman = ROMAN[degree] ?? '';
-    return {
-      degree,
-      root: (root + degreeSemitones) % 12,
-      intervals,
-      numeral: (quality.upperCase ? roman : roman.toLowerCase()) + quality.mark,
-      suffix: quality.suffix,
-    };
+    const intervals = Array.from({ length: size }, (_, i) =>
+      i === 0 ? 0 : semitonesAbove(degree, 2 * i) - degreeSemitones,
+    );
+    return { degree, root: (root + degreeSemitones) % 12, intervals, ...describeChord(degree, intervals) };
   });
 }

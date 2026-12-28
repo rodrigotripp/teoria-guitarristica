@@ -1,7 +1,7 @@
 body {
   margin: 0;
   overflow: hidden;
-  background: #111;
+  background: #1e1e2e; /* igual que el fondo de la escena: así no se ve una franja al desplazar el diagrama 2D */
   font-family: system-ui, sans-serif;
 }
 
@@ -98,6 +98,229 @@ canvas {
   border-radius: 50%;
 }
 
+#harmony-toggle {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #313244;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#harmony-toggle[aria-expanded='true'] {
+  background: #f59e0b;
+  color: #111;
+}
+
+#harmony {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: 360px;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 16px 16px;
+  background: rgba(17, 17, 27, 0.92);
+  border-radius: 8px;
+  color: #cdd6f4;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Con el panel abierto el diagrama 2D se desplaza para no quedar tapado por él */
+@media (min-width: 721px) {
+  body[data-harmony] #board2d-scroll {
+    right: 392px;
+  }
+}
+
+#harmony .harmony-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+#harmony .harmony-close {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#harmony .hint {
+  margin: 6px 0;
+  color: #9399b2;
+}
+
+#harmony .key-line {
+  margin: 6px 0 10px;
+  font-weight: 600;
+}
+
+#harmony .field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+
+#harmony .wheel {
+  display: block;
+  width: 100%;
+  max-width: 270px;
+  margin: 0 auto;
+}
+
+#harmony .seg {
+  cursor: pointer;
+  outline: none;
+}
+
+#harmony .seg path {
+  fill: #2a2b3c;
+  stroke: #11111b;
+  stroke-width: 2;
+}
+
+#harmony .seg text {
+  fill: #a6adc8;
+  pointer-events: none;
+}
+
+#harmony .seg.family path {
+  fill: #45475a;
+}
+
+#harmony .seg.family text {
+  fill: #cdd6f4;
+}
+
+#harmony .seg.tonic path {
+  fill: #f59e0b;
+}
+
+#harmony .seg.tonic text {
+  fill: #111;
+  font-weight: 700;
+}
+
+#harmony .seg:hover path,
+#harmony .seg:focus-visible path {
+  stroke: #cdd6f4;
+}
+
+#harmony .wheel-key {
+  fill: #cdd6f4;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+#harmony .wheel-sig {
+  fill: #9399b2;
+  font-size: 10px;
+}
+
+#harmony .chord-grid,
+#harmony .steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#harmony .chord,
+#harmony .chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 40px;
+  padding: 4px 6px;
+  border: 0;
+  border-top: 3px solid transparent;
+  border-radius: 4px;
+  background: #313244;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#harmony .chord small,
+#harmony .chip small {
+  color: #9399b2;
+  font-size: 10px;
+}
+
+#harmony .fn-tonic {
+  border-top-color: #a6e3a1;
+}
+
+#harmony .fn-sub {
+  border-top-color: #89b4fa;
+}
+
+#harmony .fn-dom {
+  border-top-color: #f38ba8;
+}
+
+#harmony .chord.active,
+#harmony .chip.active {
+  background: #f59e0b;
+  color: #111;
+}
+
+#harmony .chord.active small,
+#harmony .chip.active small {
+  color: #3b2a07;
+}
+
+#harmony .step-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#harmony .step-nav .steps {
+  flex: 1;
+}
+
+#harmony .nav {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #313244;
+  color: inherit;
+  cursor: pointer;
+}
+
+#harmony .nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#harmony .action {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #313244;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#harmony .action:hover,
+#harmony .chord:hover,
+#harmony .chip:hover,
+#harmony .nav:not(:disabled):hover {
+  filter: brightness(1.2);
+}
+
 /* Móvil: el panel se colapsa tras un botón y se abre como cuadrícula de 2 columnas */
 @media (max-width: 720px) {
   #controls {
@@ -168,5 +391,22 @@ canvas {
     max-width: none;
     padding: 8px 12px;
     font-size: 13px;
+  }
+
+  /* En móvil el panel de armonía es una hoja inferior; la tarjeta de información se oculta mientras está abierto */
+  #harmony {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 62vh;
+  }
+
+  #harmony .wheel {
+    max-width: 230px;
+  }
+
+  body[data-harmony] #info {
+    display: none;
   }
 }

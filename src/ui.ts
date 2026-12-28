@@ -1,9 +1,9 @@
 import { FRET_WINDOWS, STRINGS } from './config';
+import { nameOf } from './naming';
 import { activeChord, chordSize } from './selection';
 import { markDirty, state } from './state';
 import type { Display, LabelMode } from './state';
-import { diatonicTriads } from './theory/chords';
-import { noteName, NOTES } from './theory/notes';
+import { diatonicChords } from './theory/chords';
 import type { Notation } from './theory/notes';
 import { SHAPES } from './theory/shapes';
 import type { View } from './theory/shapes';
@@ -64,7 +64,8 @@ function initDisplayToggle(): void {
   });
 }
 
-function initSelectors(): void {
+// Devuelve la función que vuelca el estado en los selectores: el panel de armonía cambia el estado por su cuenta
+function initSelectors(): () => void {
   const rootSelect = byId<HTMLSelectElement>('root');
   const viewSelect = byId<HTMLSelectElement>('view');
   const shapeSelect = byId<HTMLSelectElement>('shape');
@@ -77,11 +78,12 @@ function initSelectors(): void {
   const inversionSelect = byId<HTMLSelectElement>('inversion');
   const fretWindowSelect = byId<HTMLSelectElement>('fret-window');
   const notationSelect = byId<HTMLSelectElement>('notation');
+  const accidentalsSelect = byId<HTMLSelectElement>('accidentals');
   const labelsSelect = byId<HTMLSelectElement>('labels');
 
   function fillRoots(): void {
     rootSelect.replaceChildren(
-      ...NOTES[state.notation].map((name, i) => new Option(name, String(i), false, i === state.root)),
+      ...Array.from({ length: 12 }, (_, i) => new Option(nameOf(i), String(i), false, i === state.root)),
     );
   }
 
@@ -92,14 +94,20 @@ function initSelectors(): void {
     );
   }
 
+  function fillShapes(): void {
+    const names = Object.keys(SHAPES[state.view]);
+    shapeSelect.replaceChildren(...names.map((name) => new Option(name, name, false, name === state.shape)));
+    shapeLabel.textContent = SHAPE_LABELS[state.view];
+  }
+
   // Los nombres dependen de la tónica, el modo y la notación, así que se regeneran cuando cambia cualquiera
   function fillDegrees(): void {
-    const triads = state.view === 'mode' ? diatonicTriads(state.root, SHAPES.mode[state.shape] ?? []) : [];
+    const chords = state.view === 'mode' ? diatonicChords(state.root, SHAPES.mode[state.shape] ?? []) : [];
     degreeSelect.replaceChildren(
       new Option('None', '', false, state.degree === null),
-      ...triads.map((t) => {
-        const label = `${t.numeral} – ${noteName(t.root, state.notation)}${t.suffix}`;
-        return new Option(label, String(t.degree), false, t.degree === state.degree);
+      ...chords.map((chord) => {
+        const label = `${chord.numeral} – ${nameOf(chord.root)}${chord.suffix}`;
+        return new Option(label, String(chord.degree), false, chord.degree === state.degree);
       }),
     );
   }
@@ -130,39 +138,49 @@ function initSelectors(): void {
     fillInversions(size);
     degreeWrap.hidden = state.view !== 'mode';
     stringSetWrap.hidden = activeChord() === null;
-    inversionWrap.hidden = activeChord() === null || state.stringSet === null;
+    // En una progresión la forma la elige la cercanía al acorde anterior, no la inversión
+    inversionWrap.hidden = activeChord() === null || state.stringSet === null || state.progression !== null;
   }
 
-  // Cada vista tiene su propio catálogo: se vuelve al primero para no dejar un `shape` que no existe en la nueva
-  function applyView(): void {
-    const names = Object.keys(SHAPES[state.view]);
-    state.shape = names[0] ?? '';
-    state.degree = null;
-    shapeSelect.replaceChildren(...names.map((name) => new Option(name, name)));
-    shapeLabel.textContent = SHAPE_LABELS[state.view];
+  function syncControls(): void {
+    viewSelect.value = state.view;
+    accidentalsSelect.value = state.flats ? 'flat' : 'sharp';
+    fillRoots();
+    fillShapes();
     fillDegrees();
     refreshChordControls();
   }
 
-  fillRoots();
+  // Cada vista tiene su propio catálogo: se vuelve al primero para no dejar un `shape` que no existe en la nueva
+  function applyView(): void {
+    state.shape = Object.keys(SHAPES[state.view])[0] ?? '';
+    state.degree = null;
+    syncControls();
+  }
+
   fillFretWindows();
   applyView();
 
+  // Cambiar a mano la tónica o el acorde deja de ser seguir la progresión
   onChange(rootSelect, () => {
     state.root = Number(rootSelect.value);
+    state.progression = null;
     fillDegrees();
   });
   onChange(viewSelect, () => {
     state.view = viewSelect.value as View;
+    state.progression = null;
     applyView();
   });
   onChange(shapeSelect, () => {
     state.shape = shapeSelect.value;
+    state.progression = null;
     fillDegrees();
     refreshChordControls();
   });
   onChange(degreeSelect, () => {
     state.degree = optionalNumber(degreeSelect.value);
+    state.progression = null;
     refreshChordControls();
   });
   onChange(stringSetSelect, () => {
@@ -180,13 +198,20 @@ function initSelectors(): void {
     fillRoots();
     fillDegrees();
   });
+  onChange(accidentalsSelect, () => {
+    state.flats = accidentalsSelect.value === 'flat';
+    fillRoots();
+    fillDegrees();
+  });
   onChange(labelsSelect, () => {
     state.labels = labelsSelect.value as LabelMode;
   });
+
+  return syncControls;
 }
 
-export function initUi(): void {
+export function initUi(): { syncControls: () => void } {
   initPanel();
   initDisplayToggle();
-  initSelectors();
+  return { syncControls: initSelectors() };
 }

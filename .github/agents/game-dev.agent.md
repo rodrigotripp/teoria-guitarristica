@@ -37,6 +37,8 @@ Cada archivo tiene una sola responsabilidad; mantén las dependencias en una dir
 5. Usa `npm run dev` solo si hace falta probar en el navegador.
 
 ## Restricciones
+- Despliegue: GitHub Pages desde `.github/workflows/deploy.yml` (push a `main`). Vite usa `base: './'` en `vite.config.ts`: no pongas rutas absolutas (`/algo`) en el HTML ni en los `import`/`fetch`, o se romperán bajo la subruta del repo.
+- No hagas commits ni push; eso lo hace el usuario.
 - No añadas dependencias sin preguntar (el audio, si se añade, va con Web Audio, sin librerías).
 - No toques `node_modules` ni `package-lock.json` a mano.
 - Comenta solo cuando expliques el porqué, no el qué.

@@ -14,46 +14,60 @@
   <div id="controls">
     <button id="controls-toggle" type="button" aria-expanded="false" aria-controls="controls-body">Options</button>
     <div id="controls-body">
-      <label>Level <select id="level"></select></label>
-      <label>Display
-        <select id="display">
-          <option value="3d">3D</option>
-          <option value="2d">2D</option>
-        </select>
-      </label>
-      <label>Root <select id="root"></select></label>
-      <label>View <select id="view"></select></label>
-      <label><span id="shape-label">Scale</span> <select id="shape"></select></label>
-      <label id="degree-wrap" data-min-level="intermediate" hidden>Degree <select id="degree"></select></label>
-      <label id="string-set-wrap" data-min-level="intermediate" hidden>Strings <select id="string-set"></select></label>
-      <label id="inversion-wrap" data-min-level="intermediate" hidden>Inversion <select id="inversion"></select></label>
-      <label id="backdrop-wrap" data-min-level="intermediate" hidden>Behind <select id="backdrop"></select></label>
-      <label data-min-level="intermediate">Frets <select id="fret-window"></select></label>
-      <label>Labels
-        <select id="labels">
-          <option value="notes">Notes</option>
-          <option value="intervals">Intervals</option>
-        </select>
-      </label>
-      <label>Notation
-        <select id="notation">
-          <option value="letter">C D E</option>
-          <option value="solfege">Do Re Mi</option>
-        </select>
-      </label>
-      <label data-min-level="intermediate">Accidentals
-        <select id="accidentals">
-          <option value="sharp">Sharps ♯</option>
-          <option value="flat">Flats ♭</option>
-        </select>
-      </label>
-      <label data-min-level="advanced">Tuning <select id="tuning"></select></label>
-      <button id="harmony-toggle" type="button" data-min-level="intermediate" aria-expanded="false" aria-controls="harmony">Harmony</button>
-      <button id="share" type="button">Copy link</button>
+      <div class="group" role="group" aria-label="Complexity and display">
+        <label>Level <select id="level"></select></label>
+        <label>Display
+          <select id="display">
+            <option value="3d">3D</option>
+            <option value="2d">2D</option>
+          </select>
+        </label>
+      </div>
+      <div class="group" role="group" aria-label="What to show">
+        <label>Root <select id="root"></select></label>
+        <label>View <select id="view"></select></label>
+        <label><span id="shape-label">Scale</span> <select id="shape"></select></label>
+        <label id="degree-wrap" data-min-level="intermediate" hidden>Degree <select id="degree"></select></label>
+      </div>
+      <div class="group" role="group" aria-label="Filters">
+        <label id="string-set-wrap" data-min-level="intermediate" hidden>Strings <select id="string-set"></select></label>
+        <label id="inversion-wrap" data-min-level="intermediate" hidden>Inversion <select id="inversion"></select></label>
+        <label id="backdrop-wrap" data-min-level="intermediate" hidden>Behind <select id="backdrop"></select></label>
+        <label data-min-level="intermediate">Frets <select id="fret-window"></select></label>
+      </div>
+      <details id="display-options">
+        <summary>Labels &amp; notation</summary>
+        <div class="group">
+          <label>Labels
+            <select id="labels">
+              <option value="notes">Notes</option>
+              <option value="intervals">Intervals</option>
+            </select>
+          </label>
+          <label>Notation
+            <select id="notation">
+              <option value="letter">C D E</option>
+              <option value="solfege">Do Re Mi</option>
+            </select>
+          </label>
+          <label data-min-level="intermediate">Accidentals
+            <select id="accidentals">
+              <option value="sharp">Sharps ♯</option>
+              <option value="flat">Flats ♭</option>
+            </select>
+          </label>
+          <label data-min-level="advanced">Tuning <select id="tuning"></select></label>
+        </div>
+      </details>
+      <div class="group actions">
+        <button id="harmony-toggle" type="button" data-min-level="intermediate" aria-expanded="false" aria-controls="harmony">Harmony</button>
+        <button id="share" type="button">Copy link</button>
+      </div>
     </div>
   </div>
   <aside id="harmony" aria-label="Harmony" hidden></aside>
-  <aside id="info-card">
+  <aside id="info-card" data-collapsed>
+    <button id="info-toggle" type="button" aria-expanded="false" aria-controls="info sound">Details</button>
     <div id="info" aria-live="polite"></div>
     <div id="sound"></div>
   </aside>

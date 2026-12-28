@@ -32,6 +32,13 @@ function onChange(select: HTMLSelectElement, handler: () => void): void {
   });
 }
 
+let closeControlsPanel: () => void = () => {};
+
+// El panel de armonía y el menú comparten pantalla en móvil: abrir uno cierra el otro
+export function closeControls(): void {
+  closeControlsPanel();
+}
+
 // En móvil el panel se abre y se cierra; en escritorio siempre está desplegado y esto no tiene efecto
 function initPanel(): void {
   const panel = byId('controls');
@@ -40,7 +47,12 @@ function initPanel(): void {
   function setOpen(open: boolean): void {
     panel.toggleAttribute('data-open', open);
     toggle.setAttribute('aria-expanded', String(open));
+    if (open && state.harmony.open) {
+      state.harmony.open = false;
+      markDirty();
+    }
   }
+  closeControlsPanel = () => setOpen(false);
 
   toggle.addEventListener('click', () => setOpen(!panel.hasAttribute('data-open')));
   // En fase de captura: OrbitControls gestiona el canvas por su cuenta y no debe impedir que el menú se cierre
@@ -56,6 +68,17 @@ function initPanel(): void {
     if (event.key !== 'Escape') return;
     setOpen(false);
     if (state.focus) toggleFocus(null);
+  });
+}
+
+// Tarjeta plegable: solo se nota en pantallas estrechas (el CSS ignora el atributo en las anchas)
+function initInfoCard(): void {
+  const card = byId('info-card');
+  const toggle = byId('info-toggle');
+  toggle.addEventListener('click', () => {
+    const collapsed = card.toggleAttribute('data-collapsed');
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.textContent = collapsed ? 'Details' : 'Hide';
   });
 }
 
@@ -289,6 +312,7 @@ function initSelectors(): () => void {
 
 export function initUi(): { syncControls: () => void } {
   initPanel();
+  initInfoCard();
   initDisplayToggle();
   initShare();
   return { syncControls: initSelectors() };

@@ -36,23 +36,130 @@ canvas {
   max-width: calc(100vw - 32px);
   box-sizing: border-box;
   padding: 12px 16px;
-  background: rgba(17, 17, 27, 0.85);
-  border-radius: 8px;
+  background: rgba(17, 17, 27, 0.88);
+  border-radius: 10px;
   color: #cdd6f4;
+  font-size: 13px;
 }
 
 #controls-body {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  align-items: flex-end;
+  gap: 10px 20px;
+}
+
+/* Cada grupo es una unidad que se parte entera a la fila siguiente, no control a control */
+#controls .group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+
+#controls .group:not(:has(> :not([hidden], [data-level-hidden]))) {
+  display: none;
+}
+
+/* La etiqueta va encima: así todos los controles alinean por la base sin importar lo larga que sea */
+#controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #9399b2;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+select,
+#controls button,
+#controls summary {
+  font: inherit;
+}
+
+select {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #45475a;
+  border-radius: 6px;
+  background: #313244;
+  color: #cdd6f4;
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: 0;
+  color-scheme: dark; /* la lista desplegable del sistema también sale oscura */
+}
+
+select:disabled {
+  opacity: 0.5;
 }
 
 #controls select {
-  margin-left: 6px;
+  min-width: 7rem;
 }
 
 #controls-toggle {
   display: none;
+}
+
+#display-options {
+  align-self: flex-end;
+}
+
+#display-options summary {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #313244;
+  color: #cdd6f4;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+#display-options summary::-webkit-details-marker {
+  display: none;
+}
+
+#display-options summary::after {
+  content: ' ▾';
+}
+
+#display-options[open] summary::after {
+  content: ' ▴';
+}
+
+#display-options .group {
+  margin-top: 8px;
+}
+
+/* Un solo estilo para todos los botones de acción; el foco con teclado debe verse siempre */
+#controls button:not(#controls-toggle),
+#sound button,
+#info-toggle {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #313244;
+  color: #cdd6f4;
+  cursor: pointer;
+}
+
+#controls button:not(#controls-toggle):hover,
+#sound button:hover,
+#info-toggle:hover,
+#display-options summary:hover {
+  filter: brightness(1.2);
+}
+
+:is(button, select, summary, input, .seg):focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+#controls .actions {
+  margin-left: auto;
 }
 
 #info-card {
@@ -91,16 +198,6 @@ canvas {
 
 #sound button {
   padding: 4px 10px;
-  border: 0;
-  border-radius: 4px;
-  background: #313244;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-#sound button:hover {
-  filter: brightness(1.2);
 }
 
 #sound button.playing {
@@ -164,16 +261,6 @@ canvas {
   cursor: pointer;
 }
 
-#share {
-  padding: 2px 10px;
-  border: 0;
-  border-radius: 4px;
-  background: #313244;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
 #harmony .motion {
   margin-top: 10px;
 }
@@ -216,19 +303,9 @@ canvas {
   font-size: 10px;
 }
 
-#harmony-toggle {
-  padding: 2px 10px;
-  border: 0;
-  border-radius: 4px;
-  background: #313244;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
 #harmony-toggle[aria-expanded='true'] {
-  background: #f59e0b;
-  color: #111;
+  background: #f59e0b !important;
+  color: #111 !important;
 }
 
 #harmony {
@@ -439,6 +516,40 @@ canvas {
   filter: brightness(1.2);
 }
 
+/* En pantallas estrechas la tarjeta tapa las cuerdas al aire: se pliega a una línea y se abre bajo demanda */
+#info-toggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  #info-card {
+    pointer-events: auto;
+  }
+
+  #info-toggle {
+    display: block;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+
+  #info-card[data-collapsed] #info > :not(.info-title),
+  #info-card[data-collapsed] #sound {
+    display: none;
+  }
+
+  #info-card:not([data-collapsed]) {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  #info .info-title {
+    padding-right: 72px;
+  }
+}
+
 /* Móvil: el panel se colapsa tras un botón y se abre como cuadrícula de 2 columnas */
 @media (max-width: 720px) {
   #controls {
@@ -472,28 +583,48 @@ canvas {
 
   #controls-body {
     display: none;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px 8px;
-    margin-top: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 10px;
     max-height: calc(100vh - 96px);
     overflow-y: auto;
   }
 
   #controls[data-open] #controls-body {
-    display: grid;
+    display: flex;
   }
 
-  #controls label {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 13px;
+  /* Dos columnas que comparten ancho: los selectores largos se recortan con puntos en lugar de salirse */
+  #controls .group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
   }
 
   #controls select {
-    margin-left: 0;
-    padding: 8px;
+    width: 100%;
+    min-width: 0;
+    padding: 9px 8px;
     font-size: 16px; /* evita el zoom automático de iOS al enfocar */
+    text-overflow: ellipsis;
+  }
+
+  #controls .actions {
+    margin-left: 0;
+  }
+
+  #controls button:not(#controls-toggle),
+  #display-options summary {
+    padding: 10px 12px;
+  }
+
+  #display-options {
+    align-self: stretch;
+  }
+
+  #display-options summary {
+    text-align: center;
   }
 
   /* El diagrama 2D no se encoge hasta ser ilegible: conserva su tamaño y se desplaza */

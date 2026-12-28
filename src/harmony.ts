@@ -1,6 +1,7 @@
 import { ROLE_LABELS, STRINGS } from './config';
 import { nameOf } from './naming';
 import { progressionMotion, currentTuning } from './selection';
+import { closeControls } from './ui';
 import { markDirty, state } from './state';
 import { svgEl, svgRoot } from './svg';
 import { chordFunction, diatonicChords } from './theory/chords';
@@ -99,6 +100,7 @@ export function createHarmony(
 
   function setOpen(open: boolean): void {
     state.harmony.open = open;
+    if (open) closeControls();
     applyOpen();
     markDirty();
   }

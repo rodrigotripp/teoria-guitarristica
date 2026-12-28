@@ -26,7 +26,7 @@ function pick(positionIndex: number): void {
 
 const updateBoard2d = createBoard2d(document.getElementById('board2d') as unknown as SVGSVGElement, pick);
 const updateInfo = createInfo(document.getElementById('info') as HTMLElement);
-const { syncControls } = initUi();
+const { syncControls, fallbackTo2d } = initUi();
 const harmony = createHarmony(document.getElementById('harmony') as HTMLElement, syncControls);
 const playback = createPlayback({ goToStep: harmony.goToStep });
 const renderSound = createSoundPanel(document.getElementById('sound') as HTMLElement, playback);
@@ -44,7 +44,10 @@ function load3d(): void {
       view3d = m.createView3d(pick);
       view3d.update(latest);
     })
-    .catch((error: unknown) => console.error('Could not load the 3D view', error));
+    .catch((error: unknown) => {
+      console.error('Could not load the 3D view', error);
+      fallbackTo2d();
+    });
 }
 
 function loop(): void {

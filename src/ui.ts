@@ -82,21 +82,32 @@ function initInfoCard(): void {
   });
 }
 
-function initDisplayToggle(): void {
+function initDisplayToggle(): () => void {
   const canvas = byId('game');
   const board2d = byId('board2d-scroll');
   const select = byId<HTMLSelectElement>('display');
+  const error = byId('display-error');
 
   function apply(): void {
+    select.value = state.display;
     canvas.toggleAttribute('hidden', state.display !== '3d');
     board2d.toggleAttribute('hidden', state.display !== '2d');
   }
-  select.value = state.display;
   apply();
   select.addEventListener('change', () => {
     state.display = select.value as Display;
     apply();
+    markDirty();
   });
+  return () => {
+    state.display = '2d';
+    const option = select.querySelector<HTMLOptionElement>('option[value="3d"]');
+    if (option) option.disabled = true;
+    error.textContent = '3D unavailable. Showing 2D; reload and select 3D to retry.';
+    error.hidden = false;
+    apply();
+    markDirty();
+  };
 }
 
 function initShare(): void {
@@ -310,10 +321,10 @@ function initSelectors(): () => void {
   return syncControls;
 }
 
-export function initUi(): { syncControls: () => void } {
+export function initUi(): { syncControls: () => void; fallbackTo2d: () => void } {
   initPanel();
   initInfoCard();
-  initDisplayToggle();
+  const fallbackTo2d = initDisplayToggle();
   initShare();
-  return { syncControls: initSelectors() };
+  return { syncControls: initSelectors(), fallbackTo2d };
 }

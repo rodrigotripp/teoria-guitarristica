@@ -15,6 +15,7 @@ export const state = {
   labels: 'notes' as LabelMode,
   stringSet: null as number | null, // null = todas las cuerdas
   inversion: null as number | null, // null = todas las inversiones
+  fretWindow: null as number | null, // índice en FRET_WINDOWS; null = todos los trastes
 };
 
 // Recalcular los marcadores en cada frame sería trabajo inútil: solo hace falta cuando cambia una opción

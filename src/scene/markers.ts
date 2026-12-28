@@ -36,12 +36,9 @@ export interface Markers {
 }
 
 const sphereGeometry = new THREE.SphereGeometry(0.38, 24, 16);
-const roleColors: Record<Role, THREE.Color> = {
-  root: new THREE.Color(ROLE_COLORS.root),
-  third: new THREE.Color(ROLE_COLORS.third),
-  characteristic: new THREE.Color(ROLE_COLORS.characteristic),
-  tone: new THREE.Color(ROLE_COLORS.tone),
-};
+const roleColors = Object.fromEntries(
+  Object.entries(ROLE_COLORS).map(([role, color]) => [role, new THREE.Color(color)]),
+) as Record<Role, THREE.Color>;
 
 export function createMarkers(scene: THREE.Scene): Markers {
   const spheres = new THREE.InstancedMesh(sphereGeometry, new THREE.MeshStandardMaterial(), POSITIONS.length);

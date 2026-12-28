@@ -1,4 +1,6 @@
 import './style.css';
+import { createInfo } from './info';
+import { describeSelection } from './description';
 import { createBoard2d } from './scene/fretboard2d';
 import type { View3d } from './scene/view3d';
 import { computeMarkers } from './selection';
@@ -7,6 +9,7 @@ import { consumeDirty, state } from './state';
 import { initUi } from './ui';
 
 const updateBoard2d = createBoard2d(document.getElementById('board2d') as unknown as SVGSVGElement);
+const updateInfo = createInfo(document.getElementById('info') as HTMLElement);
 initUi();
 
 // Three.js pesa más que todo el resto: se descarga aparte y solo si se usa la vista 3D
@@ -30,6 +33,7 @@ function loop(): void {
   if (consumeDirty()) {
     latest = computeMarkers();
     updateBoard2d(latest);
+    updateInfo(describeSelection());
     view3d?.update(latest);
   }
 

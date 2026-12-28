@@ -1,3 +1,5 @@
+import type { ChordFunction } from './theory/chords';
+
 export const FRETS = 15;
 export const STRINGS = 6;
 export const BOARD_OVERHANG = 0.6; // el tablero sigue un poco más allá del último traste
@@ -32,15 +34,44 @@ export const INLAYS = [
   { fret: 15, double: false },
 ];
 
-export type Role = 'root' | 'third' | 'characteristic' | 'tone';
+export interface FretWindow {
+  from: number;
+  to: number;
+}
+
+// Zonas de 5 trastes, el alcance de una mano; se solapan para que ninguna forma quede partida entre dos
+export const FRET_WINDOWS: FretWindow[] = [
+  { from: 0, to: 4 },
+  { from: 3, to: 7 },
+  { from: 5, to: 9 },
+  { from: 7, to: 11 },
+  { from: 9, to: 13 },
+  { from: 11, to: 15 },
+];
+
+export type Role = ChordFunction | 'characteristic' | 'tone';
 
 // Compartidos por las vistas 3D y 2D para que un color signifique lo mismo en ambas
 export const ROLE_COLORS: Record<Role, string> = {
   root: '#f59e0b',
   third: '#60a5fa',
+  fifth: '#4ade80',
+  seventh: '#c084fc',
+  suspended: '#facc15',
   characteristic: '#f472b6',
   tone: '#4ade80',
 };
+
+export const ROLE_LABELS: Record<Role, string> = {
+  root: 'Root',
+  third: '3rd',
+  fifth: '5th',
+  seventh: '7th',
+  suspended: '2nd / 4th',
+  characteristic: 'Characteristic',
+  tone: 'Scale note',
+};
+
 export const OPEN_ZONE_COLOR = '#4ade80';
 export const WOOD_COLOR = '#5c3a21';
 export const INLAY_COLOR = '#e8e0c8';

@@ -2,6 +2,8 @@ import {
   BOARD_END, fretMid, fretX, FRETS, INLAY_COLOR, INLAYS, OPEN_ZONE_COLOR, POSITIONS, ROLE_COLORS, STRING_COLOR,
   STRINGS, WOOD_COLOR,
 } from '../config';
+import type { FretWindow } from '../config';
+import { activeFretWindow } from '../selection';
 import type { MarkerInfo } from '../selection';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -95,6 +97,24 @@ function drawStrings(svg: SVGSVGElement): void {
   }
 }
 
+// Zona de trastes elegida; se pinta bajo los marcadores para no tapar las notas
+function createWindowBand(svg: SVGSVGElement): (zone: FretWindow | null) => void {
+  const band = el(
+    'rect',
+    { y: BOARD_TOP, height: BOARD_HEIGHT, fill: '#ffffff', 'fill-opacity': 0.12 },
+    svg,
+  );
+  return (zone) => {
+    band.style.display = zone ? '' : 'none';
+    if (!zone) return;
+    // El traste N cubre desde el alambre N-1 hasta el N; en la zona 0 no hay alambre previo
+    const start = PAD_LEFT + fretX(Math.max(zone.from - 1, 0)) * SCALE;
+    const end = PAD_LEFT + fretX(zone.to) * SCALE;
+    band.setAttribute('x', String(start));
+    band.setAttribute('width', String(end - start));
+  };
+}
+
 function createMarkers(svg: SVGSVGElement) {
   return POSITIONS.map(({ string, fret }) => {
     const group = el('g', {}, svg);
@@ -117,9 +137,11 @@ export function createBoard2d(svg: SVGSVGElement): (infos: MarkerInfo[]) => void
   drawBoard(svg);
   drawInlays(svg);
   drawStrings(svg);
+  const updateBand = createWindowBand(svg);
   const markers = createMarkers(svg);
 
   return (infos) => {
+    updateBand(activeFretWindow());
     markers.forEach((marker, i) => {
       const info = infos[i];
       if (!info) return;

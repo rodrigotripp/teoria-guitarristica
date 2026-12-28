@@ -1,40 +1,49 @@
-import { noteAt, pitchClasses, semitonesFrom } from './notes';
+import { noteAt, OPEN_STRINGS, pitchClasses, semitonesFrom } from './notes';
 
-export interface TriadVoicing {
-  inversion: number; // 0 = fundamental, 1 = primera inversión, 2 = segunda
+export interface Voicing {
+  inversion: number; // 0 = fundamental, 1 = primera inversión, etc.
   positions: { string: number; fret: number }[];
 }
 
-// Una nota por cuerda en tres cuerdas contiguas. stringSet 0 = cuerdas 1-3 ... 3 = cuerdas 4-6.
+// Una nota del acorde por cuerda, en tantas cuerdas contiguas como notas tenga.
+// stringSet 0 = las cuerdas más agudas (1-3 en una tríada, 1-4 en un acorde de 7ª), y sube hacia las graves.
 // maxSpan limita la distancia entre trastes para que la forma sea tocable con una mano.
-export function triadVoicings(
+export function chordVoicings(
   root: number,
   intervals: readonly number[],
   stringSet: number,
   maxFret: number,
   maxSpan = 4,
-): TriadVoicing[] {
+): Voicing[] {
+  const count = intervals.length;
   // Los índices de cuerda crecen hacia las agudas, al revés que los números de cuerda de stringSet
-  const bass = 3 - stringSet;
-  const strings = [bass, bass + 1, bass + 2];
+  const bass = OPEN_STRINGS.length - count - stringSet;
   const tones = pitchClasses(root, intervals);
-  const voicings: TriadVoicing[] = [];
+  const voicings: Voicing[] = [];
+  const frets: number[] = [];
+  const notes: number[] = [];
 
-  for (let f0 = 0; f0 <= maxFret; f0++) {
-    for (let f1 = 0; f1 <= maxFret; f1++) {
-      for (let f2 = 0; f2 <= maxFret; f2++) {
-        const frets = [f0, f1, f2];
-        if (Math.max(...frets) - Math.min(...frets) > maxSpan) continue;
-        const notes = strings.map((s, i) => noteAt(s, frets[i] ?? 0));
-        // Una nota repetida dejaría fuera una de las tres notas: no sería una tríada completa
-        if (new Set(notes).size !== 3 || !notes.every((n) => tones.has(n))) continue;
-        const bassInterval = semitonesFrom(root, notes[0] ?? 0);
-        voicings.push({
-          inversion: intervals.indexOf(bassInterval),
-          positions: strings.map((s, i) => ({ string: s, fret: frets[i] ?? 0 })),
-        });
-      }
+  // Se poda en cada cuerda: descartar pronto las notas ajenas o repetidas evita explorar millones de combinaciones
+  function place(i: number): void {
+    if (i === count) {
+      voicings.push({
+        inversion: intervals.indexOf(semitonesFrom(root, notes[0] ?? 0)),
+        positions: frets.map((fret, k) => ({ string: bass + k, fret })),
+      });
+      return;
     }
+    for (let fret = 0; fret <= maxFret; fret++) {
+      const note = noteAt(bass + i, fret);
+      if (!tones.has(note) || notes.slice(0, i).includes(note)) continue;
+      frets[i] = fret;
+      notes[i] = note;
+      if (Math.max(...frets.slice(0, i + 1)) - Math.min(...frets.slice(0, i + 1)) > maxSpan) continue;
+      place(i + 1);
+    }
+    frets.length = i;
+    notes.length = i;
   }
+
+  place(0);
   return voicings;
 }

@@ -1,4 +1,5 @@
-import { activeTriad } from './selection';
+import { FRET_WINDOWS, STRINGS } from './config';
+import { activeChord, chordSize } from './selection';
 import { markDirty, state } from './state';
 import type { Display, LabelMode } from './state';
 import { diatonicTriads } from './theory/chords';
@@ -8,6 +9,7 @@ import { SHAPES } from './theory/shapes';
 import type { View } from './theory/shapes';
 
 const SHAPE_LABELS: Record<View, string> = { scale: 'Scale', mode: 'Mode', chord: 'Chord', triad: 'Triad' };
+const INVERSION_LABELS = ['Root position', '1st inversion', '2nd inversion', '3rd inversion'];
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -73,12 +75,20 @@ function initSelectors(): void {
   const stringSetSelect = byId<HTMLSelectElement>('string-set');
   const inversionWrap = byId('inversion-wrap');
   const inversionSelect = byId<HTMLSelectElement>('inversion');
+  const fretWindowSelect = byId<HTMLSelectElement>('fret-window');
   const notationSelect = byId<HTMLSelectElement>('notation');
   const labelsSelect = byId<HTMLSelectElement>('labels');
 
   function fillRoots(): void {
     rootSelect.replaceChildren(
       ...NOTES[state.notation].map((name, i) => new Option(name, String(i), false, i === state.root)),
+    );
+  }
+
+  function fillFretWindows(): void {
+    fretWindowSelect.replaceChildren(
+      new Option('All frets', ''),
+      ...FRET_WINDOWS.map((zone, i) => new Option(`${zone.from}–${zone.to}`, String(i))),
     );
   }
 
@@ -94,12 +104,33 @@ function initSelectors(): void {
     );
   }
 
-  // Cuerdas e inversión solo tienen sentido cuando hay una tríada en pantalla
-  function refreshTriadControls(): void {
-    const hasTriad = activeTriad() !== null;
+  // Un acorde de n notas ocupa n cuerdas contiguas, así que hay STRINGS - n + 1 grupos posibles
+  function fillStringSets(size: number): void {
+    const sets = size === 0 ? [] : Array.from({ length: STRINGS - size + 1 }, (_, i) => i);
+    stringSetSelect.replaceChildren(
+      new Option('All strings', '', false, state.stringSet === null),
+      ...sets.map((i) => new Option(`${i + 1}–${i + size}`, String(i), false, i === state.stringSet)),
+    );
+  }
+
+  function fillInversions(size: number): void {
+    inversionSelect.replaceChildren(
+      new Option('All', '', false, state.inversion === null),
+      ...INVERSION_LABELS.slice(0, size).map((label, i) => new Option(label, String(i), false, i === state.inversion)),
+    );
+  }
+
+  // Cuerdas e inversión solo tienen sentido con un acorde en pantalla, y sus opciones dependen de cuántas notas tiene
+  function refreshChordControls(): void {
+    const size = chordSize();
+    // Al pasar de una tríada a un acorde de 7ª (o al revés) la selección anterior puede dejar de existir
+    if (state.stringSet !== null && state.stringSet > STRINGS - size) state.stringSet = null;
+    if (state.inversion !== null && state.inversion >= size) state.inversion = null;
+    fillStringSets(size);
+    fillInversions(size);
     degreeWrap.hidden = state.view !== 'mode';
-    stringSetWrap.hidden = !hasTriad;
-    inversionWrap.hidden = !hasTriad || state.stringSet === null;
+    stringSetWrap.hidden = activeChord() === null;
+    inversionWrap.hidden = activeChord() === null || state.stringSet === null;
   }
 
   // Cada vista tiene su propio catálogo: se vuelve al primero para no dejar un `shape` que no existe en la nueva
@@ -110,10 +141,11 @@ function initSelectors(): void {
     shapeSelect.replaceChildren(...names.map((name) => new Option(name, name)));
     shapeLabel.textContent = SHAPE_LABELS[state.view];
     fillDegrees();
-    refreshTriadControls();
+    refreshChordControls();
   }
 
   fillRoots();
+  fillFretWindows();
   applyView();
 
   onChange(rootSelect, () => {
@@ -127,17 +159,21 @@ function initSelectors(): void {
   onChange(shapeSelect, () => {
     state.shape = shapeSelect.value;
     fillDegrees();
+    refreshChordControls();
   });
   onChange(degreeSelect, () => {
     state.degree = optionalNumber(degreeSelect.value);
-    refreshTriadControls();
+    refreshChordControls();
   });
   onChange(stringSetSelect, () => {
     state.stringSet = optionalNumber(stringSetSelect.value);
-    refreshTriadControls();
+    refreshChordControls();
   });
   onChange(inversionSelect, () => {
     state.inversion = optionalNumber(inversionSelect.value);
+  });
+  onChange(fretWindowSelect, () => {
+    state.fretWindow = optionalNumber(fretWindowSelect.value);
   });
   onChange(notationSelect, () => {
     state.notation = notationSelect.value as Notation;

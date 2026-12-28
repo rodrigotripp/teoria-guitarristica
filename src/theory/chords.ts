@@ -17,6 +17,39 @@ export const TRIADS: Record<string, readonly number[]> = {
   Augmented: [0, 4, 8],
 };
 
+export const CHORD_SYMBOLS: Record<string, string> = {
+  Major: '',
+  Minor: 'm',
+  Diminished: 'dim',
+  Augmented: 'aug',
+  Sus2: 'sus2',
+  Sus4: 'sus4',
+  'Dominant 7': '7',
+  'Major 7': 'maj7',
+  'Minor 7': 'm7',
+};
+
+export type ChordFunction = 'root' | 'third' | 'fifth' | 'seventh' | 'suspended';
+
+// Se clasifica por intervalo y no por posición en la lista: en un sus2 el 2º grado ocupa el lugar de la 3ª
+const CHORD_FUNCTIONS: Record<number, ChordFunction> = {
+  0: 'root',
+  2: 'suspended',
+  3: 'third',
+  4: 'third',
+  5: 'suspended',
+  6: 'fifth', // b5 de un disminuido
+  7: 'fifth',
+  8: 'fifth', // #5 de un aumentado
+  9: 'seventh', // 7ª disminuida
+  10: 'seventh',
+  11: 'seventh',
+};
+
+export function chordFunction(interval: number): ChordFunction | undefined {
+  return CHORD_FUNCTIONS[interval];
+}
+
 export interface DiatonicTriad {
   degree: number; // 0-6
   root: number;

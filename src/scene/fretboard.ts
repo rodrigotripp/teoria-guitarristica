@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   BOARD_END, fretMid, fretX, FRETS, INLAY_COLOR, INLAYS, OPEN_ZONE_COLOR, STRING_COLOR, STRINGS, WOOD_COLOR,
 } from '../config';
+import type { FretWindow } from '../config';
 
 const STRING_SPACING = 1.2;
 const BOARD_START = -2; // el tablero se extiende antes del cejuelo para alojar las cuerdas al aire
@@ -81,4 +82,25 @@ export function buildNeck(scene: THREE.Scene): void {
   addFrets(scene);
   addInlays(scene);
   addStrings(scene);
+}
+
+// Banda translúcida sobre la zona de trastes elegida: en 3D no hay números de traste que lo indiquen
+export function createWindowBand(scene: THREE.Scene): (zone: FretWindow | null) => void {
+  const band = new THREE.Mesh(
+    new THREE.BoxGeometry(BOARD_WIDTH + 0.04, 0.03, 1),
+    new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.14, depthWrite: false }),
+  );
+  band.position.y = 0.02;
+  band.visible = false;
+  scene.add(band);
+
+  return (zone) => {
+    band.visible = zone !== null;
+    if (!zone) return;
+    // El traste N cubre desde el alambre N-1 hasta el N; en la zona 0 no hay alambre previo
+    const start = fretX(Math.max(zone.from - 1, 0));
+    const end = fretX(zone.to);
+    band.scale.z = end - start;
+    band.position.z = neckZ((start + end) / 2);
+  };
 }

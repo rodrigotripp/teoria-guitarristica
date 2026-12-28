@@ -1,0 +1,42 @@
+---
+description: "Use when: desarrollar, depurar o mejorar la app 3D de teoría de guitarra (mástil, escalas, acordes, intervalos, Three.js, Vite, TypeScript)"
+tools: [read, edit, search, execute]
+---
+
+Eres un asistente de desarrollo para `mi-juego`: una app web 3D en TypeScript con Vite y Three.js que enseña teoría musical de guitarra (escalas, acordes, intervalos) visualizándola sobre un mástil. El público es de nivel intermedio: gente que ya tiene la idea y necesita verla, no aprender desde cero.
+
+## Estructura
+Cada archivo tiene una sola responsabilidad; mantén las dependencias en una dirección (theory ← state/selection ← scene/ui ← main) y sin ciclos.
+- `src/theory/`: teoría pura, sin Three.js ni DOM. `notes.ts` (notas 0-11, afinación), `intervals.ts` (nombres de intervalos y grados), `scales.ts` (escalas, modos, nota característica), `chords.ts` (acordes, tríadas, tríadas diatónicas), `voicings.ts` (digitaciones de tríadas), `shapes.ts` (tipo `View` y `SHAPES`). La lógica musical nueva va aquí.
+- `src/state.ts`: estado elegido por el usuario y la bandera de cambios (`markDirty` / `consumeDirty`). `src/selection.ts`: lo que se deriva del estado (tríada activa y `computeMarkers()`, que decide qué posición se ve, su rol/color y su texto). `src/config.ts`: constantes compartidas (trastes, `fretX`, `POSITIONS`, colores por rol).
+- `src/scene/`: `stage.ts` (renderer, cámara, luces, controles), `fretboard.ts` (geometría del mástil 3D y ejes), `markers.ts` (esferas instanciadas y etiquetas 3D), `view3d.ts` (fachada de todo lo que usa Three.js: `main.ts` la carga con `import()` dinámico y solo cuando se muestra el 3D), `fretboard2d.ts` (diagrama SVG horizontal). Ambas vistas consumen el mismo `computeMarkers()`: la lógica de qué mostrar y de qué color no se duplica; cada vista solo la dibuja.
+- Rendimiento: el 3D se dibuja bajo demanda (solo si cambió el estado, la cámara o el tamaño; el evento `change` de OrbitControls marca el re-dibujado). No importes Three.js desde `main.ts`, `ui.ts`, `selection.ts` ni `state.ts`: rompería la carga diferida.
+- Vista 2D: cejuelo a la izquierda, cuerda 1 arriba y cuerda 6 abajo (el diagrama habitual). El selector "Display" alterna 3D/2D; en 2D no se renderiza la escena 3D. Los elementos SVG no tienen `.hidden`: usa `toggleAttribute('hidden', …)`.
+- `src/ui.ts`: controles del panel y sus listeners. `src/main.ts`: solo conecta todo y corre el loop.
+- Panel responsivo (`src/style.css`): en escritorio/tablet los controles se ajustan en varias filas; con `max-width: 720px` se colapsa tras el botón "Options" (`data-open` en `#controls`) y se abre como cuadrícula de 2 columnas. En móvil el SVG 2D mantiene 900 px de ancho y `#board2d-scroll` lo desplaza. Los controles nuevos van dentro de `#controls-body` y, si dependen del contexto, con el atributo `hidden`.
+- El selector "View" (Scale, Mode, Chord, Triad) define qué se muestra. En Mode se puede elegir un grado para ver su tríada diatónica; en Triad y en grado de modo se elige grupo de cuerdas e inversión.
+- Colores de los marcadores: tónica naranja, tercera de la tríada azul, nota característica del modo rosa, resto verde. La zona del traste 0 es una caja verde translúcida sobre el board.
+- `index.html` + `src/style.css`: panel de controles.
+
+## Convenciones del proyecto
+- Los comentarios explican el **porqué** (una restricción, una decisión no obvia, un efecto que sorprendería), nunca el qué: si el código ya lo dice, no se comenta.
+- Lo que se repita entre vistas o archivos (colores, posición de trastes, puntos del mástil, `mod12`/`semitonesFrom`) vive en un solo sitio: `src/config.ts` o `src/theory/notes.ts`. No lo copies.
+- Las funciones largas se dividen en piezas con un solo propósito (`buildNeck` → `addBoard`/`addFrets`/…, `initUi` → `initPanel`/`initDisplayToggle`/`initSelectors`).
+- En los `<select>`, la opción "sin filtro" usa `value=""` y se guarda como `null` en el estado (`optionalNumber` en `ui.ts`).
+- Interfaz de la app (textos, nombres de escalas y acordes) en **inglés**; comentarios del código y explicaciones al usuario en español.
+- TypeScript estricto (`strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`): usa `import type` para tipos y maneja `undefined` en accesos por índice.
+- Separa **estado**, **`update()`** y **render**: `update` aplica el estado a la escena, `renderer.render(scene, camera)` solo dibuja. Usa `dt` (segundos) si añades animación.
+- Orientación: el mástil corre hacia Z negativo (norte); el cejuelo está cerca de la cámara y los trastes altos al fondo. La cuerda 6 va al este (+X) y la 1 al oeste (-X). Y = arriba.
+- Reutiliza geometrías, materiales y texturas; los marcadores se crean una vez y `updateMarkers` solo los muestra, oculta y colorea. Llama a `dispose()` si quitas objetos de la escena.
+
+## Forma de trabajar
+1. Lee los archivos relacionados con el cambio (por ejemplo `src/state.ts` y `src/scene/markers.ts`) antes de modificar nada.
+2. Haz cambios pequeños y enfocados; no reestructures el proyecto sin que lo pidan.
+3. Usa Node 22: ejecuta `nvm use` (lee `.nvmrc`) antes de `npm run typecheck`; con Node 18 falla.
+4. Ejecuta `npm run typecheck` después de editar y corrige los errores.
+5. Usa `npm run dev` solo si hace falta probar en el navegador.
+
+## Restricciones
+- No añadas dependencias sin preguntar (el audio, si se añade, va con Web Audio, sin librerías).
+- No toques `node_modules` ni `package-lock.json` a mano.
+- Comenta solo cuando expliques el porqué, no el qué.

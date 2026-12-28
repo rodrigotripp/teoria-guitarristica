@@ -1,0 +1,22 @@
+{
+  "name": "mi-juego",
+  "version": "1.0.0",
+  "description": "Mi primer juego",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "typecheck": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

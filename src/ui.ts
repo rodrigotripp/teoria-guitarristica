@@ -1,0 +1,156 @@
+import { activeTriad } from './selection';
+import { markDirty, state } from './state';
+import type { Display, LabelMode } from './state';
+import { diatonicTriads } from './theory/chords';
+import { noteName, NOTES } from './theory/notes';
+import type { Notation } from './theory/notes';
+import { SHAPES } from './theory/shapes';
+import type { View } from './theory/shapes';
+
+const SHAPE_LABELS: Record<View, string> = { scale: 'Scale', mode: 'Mode', chord: 'Chord', triad: 'Triad' };
+
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+// Las opciones "sin filtro" usan value="" en el HTML y null en el estado
+function optionalNumber(value: string): number | null {
+  return value === '' ? null : Number(value);
+}
+
+// Todo cambio de un selector acaba pidiendo recalcular los marcadores
+function onChange(select: HTMLSelectElement, handler: () => void): void {
+  select.addEventListener('change', () => {
+    handler();
+    markDirty();
+  });
+}
+
+// En móvil el panel se abre y se cierra; en escritorio siempre está desplegado y esto no tiene efecto
+function initPanel(): void {
+  const panel = byId('controls');
+  const toggle = byId('controls-toggle');
+
+  function setOpen(open: boolean): void {
+    panel.toggleAttribute('data-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+
+  toggle.addEventListener('click', () => setOpen(!panel.hasAttribute('data-open')));
+  // En fase de captura: OrbitControls gestiona el canvas por su cuenta y no debe impedir que el menú se cierre
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.target instanceof Node && !panel.contains(event.target)) setOpen(false);
+    },
+    true,
+  );
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setOpen(false);
+  });
+}
+
+function initDisplayToggle(): void {
+  const canvas = byId('game');
+  const board2d = byId('board2d-scroll');
+  const select = byId<HTMLSelectElement>('display');
+
+  select.addEventListener('change', () => {
+    state.display = select.value as Display;
+    canvas.toggleAttribute('hidden', state.display !== '3d');
+    board2d.toggleAttribute('hidden', state.display !== '2d');
+  });
+}
+
+function initSelectors(): void {
+  const rootSelect = byId<HTMLSelectElement>('root');
+  const viewSelect = byId<HTMLSelectElement>('view');
+  const shapeSelect = byId<HTMLSelectElement>('shape');
+  const shapeLabel = byId('shape-label');
+  const degreeWrap = byId('degree-wrap');
+  const degreeSelect = byId<HTMLSelectElement>('degree');
+  const stringSetWrap = byId('string-set-wrap');
+  const stringSetSelect = byId<HTMLSelectElement>('string-set');
+  const inversionWrap = byId('inversion-wrap');
+  const inversionSelect = byId<HTMLSelectElement>('inversion');
+  const notationSelect = byId<HTMLSelectElement>('notation');
+  const labelsSelect = byId<HTMLSelectElement>('labels');
+
+  function fillRoots(): void {
+    rootSelect.replaceChildren(
+      ...NOTES[state.notation].map((name, i) => new Option(name, String(i), false, i === state.root)),
+    );
+  }
+
+  // Los nombres dependen de la tónica, el modo y la notación, así que se regeneran cuando cambia cualquiera
+  function fillDegrees(): void {
+    const triads = state.view === 'mode' ? diatonicTriads(state.root, SHAPES.mode[state.shape] ?? []) : [];
+    degreeSelect.replaceChildren(
+      new Option('None', '', false, state.degree === null),
+      ...triads.map((t) => {
+        const label = `${t.numeral} – ${noteName(t.root, state.notation)}${t.suffix}`;
+        return new Option(label, String(t.degree), false, t.degree === state.degree);
+      }),
+    );
+  }
+
+  // Cuerdas e inversión solo tienen sentido cuando hay una tríada en pantalla
+  function refreshTriadControls(): void {
+    const hasTriad = activeTriad() !== null;
+    degreeWrap.hidden = state.view !== 'mode';
+    stringSetWrap.hidden = !hasTriad;
+    inversionWrap.hidden = !hasTriad || state.stringSet === null;
+  }
+
+  // Cada vista tiene su propio catálogo: se vuelve al primero para no dejar un `shape` que no existe en la nueva
+  function applyView(): void {
+    const names = Object.keys(SHAPES[state.view]);
+    state.shape = names[0] ?? '';
+    state.degree = null;
+    shapeSelect.replaceChildren(...names.map((name) => new Option(name, name)));
+    shapeLabel.textContent = SHAPE_LABELS[state.view];
+    fillDegrees();
+    refreshTriadControls();
+  }
+
+  fillRoots();
+  applyView();
+
+  onChange(rootSelect, () => {
+    state.root = Number(rootSelect.value);
+    fillDegrees();
+  });
+  onChange(viewSelect, () => {
+    state.view = viewSelect.value as View;
+    applyView();
+  });
+  onChange(shapeSelect, () => {
+    state.shape = shapeSelect.value;
+    fillDegrees();
+  });
+  onChange(degreeSelect, () => {
+    state.degree = optionalNumber(degreeSelect.value);
+    refreshTriadControls();
+  });
+  onChange(stringSetSelect, () => {
+    state.stringSet = optionalNumber(stringSetSelect.value);
+    refreshTriadControls();
+  });
+  onChange(inversionSelect, () => {
+    state.inversion = optionalNumber(inversionSelect.value);
+  });
+  onChange(notationSelect, () => {
+    state.notation = notationSelect.value as Notation;
+    fillRoots();
+    fillDegrees();
+  });
+  onChange(labelsSelect, () => {
+    state.labels = labelsSelect.value as LabelMode;
+  });
+}
+
+export function initUi(): void {
+  initPanel();
+  initDisplayToggle();
+  initSelectors();
+}

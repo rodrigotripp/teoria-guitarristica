@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D Guitar Theory</title>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="board2d-scroll" hidden>
+    <svg id="board2d"></svg>
+  </div>
+  <div id="controls">
+    <button id="controls-toggle" type="button" aria-expanded="false" aria-controls="controls-body">Options</button>
+    <div id="controls-body">
+      <label>Display
+        <select id="display">
+          <option value="3d">3D</option>
+          <option value="2d">2D</option>
+        </select>
+      </label>
+      <label>Root <select id="root"></select></label>
+      <label>View
+        <select id="view">
+          <option value="scale">Scale</option>
+          <option value="mode">Mode</option>
+          <option value="chord">Chord</option>
+          <option value="triad">Triad</option>
+        </select>
+      </label>
+      <label><span id="shape-label">Scale</span> <select id="shape"></select></label>
+      <label id="degree-wrap" hidden>Degree <select id="degree"></select></label>
+      <label id="string-set-wrap" hidden>Strings
+        <select id="string-set">
+          <option value="">All strings</option>
+          <option value="0">1–3</option>
+          <option value="1">2–4</option>
+          <option value="2">3–5</option>
+          <option value="3">4–6</option>
+        </select>
+      </label>
+      <label id="inversion-wrap" hidden>Inversion
+        <select id="inversion">
+          <option value="">All</option>
+          <option value="0">Root position</option>
+          <option value="1">1st inversion</option>
+          <option value="2">2nd inversion</option>
+        </select>
+      </label>
+      <label>Labels
+        <select id="labels">
+          <option value="notes">Notes</option>
+          <option value="intervals">Intervals</option>
+        </select>
+      </label>
+      <label>Notation
+        <select id="notation">
+          <option value="letter">C D E</option>
+          <option value="solfege">Do Re Mi</option>
+        </select>
+      </label>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

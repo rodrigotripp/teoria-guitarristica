@@ -1,0 +1,74 @@
+/* Paneles laterales (Harmony y Train): caja común y cómo el diagrama 2D se coloca con ellos */
+
+:is(#harmony, #train) {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: 360px;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 16px 16px;
+  background: rgba(17, 17, 27, 0.92);
+  border-radius: 8px;
+  color: #cdd6f4;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Con el panel abierto el diagrama 2D se desplaza para no quedar tapado por él */
+@media (min-width: 721px) {
+  body[data-harmony] #board2d-scroll,
+  body[data-train] #board2d-scroll {
+    right: 392px;
+  }
+
+  /* El diagrama 2D se coloca bajo la barra de controles y no centrado: así la tarjeta de información, que
+     ocupa la esquina inferior izquierda, no se monta sobre la cuerda 6. La barra cambia de altura según la
+     sección y el nivel, así que su borde inferior lo mide ui.ts (--bar-bottom). */
+  #board2d-scroll {
+    align-items: flex-start;
+    padding-top: calc(var(--bar-bottom, 150px) + 24px);
+    box-sizing: border-box;
+  }
+
+  #board2d {
+    height: auto;
+    margin: 0 auto;
+  }
+
+  /* Con el diagrama 2D la tarjeta no puede subir más que el borde inferior del mástil: su altura (0,272 veces
+     el ancho del diagrama) y el hueco de la barra se descuentan del alto de la ventana, y el resto se desplaza dentro */
+  body[data-display='2d'] #info-card {
+    max-height: clamp(150px, calc(100vh - var(--bar-bottom, 150px) - 40px - 0.272 * (100vw - 32px)), 55vh);
+  }
+}
+
+:is(#harmony, #train) .harmony-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+:is(#harmony, #train) .harmony-close {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:is(#harmony, #train) .hint {
+  margin: 6px 0;
+  color: #9399b2;
+}
+
+:is(#harmony, #train) .field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+}

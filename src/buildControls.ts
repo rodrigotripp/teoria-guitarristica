@@ -1,6 +1,6 @@
 import { STRINGS } from './config';
 import { availableShapes, BUILD_PART_LEVEL } from './levels';
-import { markDirty, state } from './state';
+import { state } from './state';
 import { BUILD_PARTS, buildFromIntervals, buildIntervals, dropRedundantParts, redundantOptions } from './theory/builder';
 import { SHAPES } from './theory/shapes';
 
@@ -29,7 +29,6 @@ export function createBuildControls(hooks: { refresh: () => void; sync: () => vo
       state.build[part] = Number(select.value);
       state.progression = null;
       hooks.refresh();
-      markDirty();
     });
     return { part, select };
   });
@@ -48,7 +47,6 @@ export function createBuildControls(hooks: { refresh: () => void; sync: () => vo
     state.progression = null;
     buildPreset.value = '';
     hooks.sync();
-    markDirty();
   });
 
   function refresh(): void {

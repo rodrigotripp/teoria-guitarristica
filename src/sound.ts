@@ -2,7 +2,7 @@ import { button as domButton } from './dom';
 import type { Playback } from './playback';
 import { saveSoundPrefs } from './persistence';
 import { activeChord, activeComparison } from './selection';
-import { markDirty, state } from './state';
+import { state } from './state';
 
 const button = (label: string, onClick: () => void): HTMLButtonElement => domButton('', label, onClick);
 
@@ -20,7 +20,6 @@ export function createSoundPanel(container: HTMLElement, playback: Playback): ()
     if (!state.sound.enabled) playback.stopLoop();
     saveSoundPrefs();
     render();
-    markDirty();
   });
   const volume = document.createElement('input');
   volume.type = 'range';

@@ -27,7 +27,7 @@ npm run dev
 
 ```bash
 npm run typecheck   # tipos de TypeScript
-npm test            # tests de la teoría (Vitest)
+npm test            # tests de teoría e interfaz (Vitest + happy-dom)
 npm run build       # tipos + versión de producción en dist/
 ```
 
@@ -36,12 +36,12 @@ npm run build       # tipos + versión de producción en dist/
 - `src/theory/`: teoría pura (notas, escalas, acordes, formas en el mástil, constructor, entrenamiento), sin DOM ni Three.js, con sus tests.
 - `src/state.ts`, `src/selection.ts`: lo que eligió el usuario y lo que se deriva de ello (qué notas se ven y de qué color). Las vistas 3D y 2D consumen el mismo cálculo.
 - `src/scene/`: dibujo del mástil. Three.js solo se carga cuando se usa la vista 3D.
-- `src/ui.ts`, `src/harmony.ts`, `src/train*.ts`, `src/sound.ts`: controles y paneles.
+- `src/ui.ts`, `src/harmony.ts`, `src/train*.ts`, `src/sound.ts`: controles y paneles. `src/styles/`: estilos por componente.
 - `src/audio.ts`, `src/playback.ts`: sonido de cuerda pulsada, sin librerías.
 
 ## Tecnologías
 
-TypeScript, Vite, Three.js, Web Audio API y Vitest.
+TypeScript, Vite, Three.js, Web Audio API, Vitest y happy-dom (solo para los tests).
 
 ## Despliegue
 

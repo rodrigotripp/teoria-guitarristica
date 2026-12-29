@@ -1,3 +1,4 @@
+import { reactive } from './reactive';
 import type { DiatonicChord } from './theory/chords';
 import { defaultBuild } from './theory/builder';
 import type { Key } from './theory/harmony';
@@ -11,8 +12,9 @@ export type Panel = 'harmony' | 'train';
 export type Display = '3d' | '2d';
 export type LabelMode = 'notes' | 'intervals';
 
-// Lo que eligió el usuario; null en los campos opcionales significa "sin filtro"
-export const state = {
+// Lo que eligió el usuario; null en los campos opcionales significa "sin filtro".
+// Es reactivo: cualquier cambio, también anidado, marca el estado como pendiente de redibujar.
+export const state = reactive({
   level: 'intermediate' as Level,
   display: '3d' as Display,
   root: 0,
@@ -41,9 +43,10 @@ export const state = {
   // Preferencias de sonido; son del usuario y no del estado de lo que está viendo, así que no van en la URL
   sound: { enabled: true, volume: 0.8, bpm: 90 },
   panel: null as Panel | null, // el panel abierto; Train es una sesión y no se guarda, Harmony sí
-};
+}, markDirty);
 
-// Recalcular los marcadores en cada frame sería trabajo inútil: solo hace falta cuando cambia una opción
+// Recalcular los marcadores en cada frame sería trabajo inútil: solo hace falta cuando cambia una opción.
+// Cambiar `state` ya lo marca; `markDirty` es solo para lo que no vive en él (por ejemplo, si un bucle de sonido está en marcha).
 let dirty = true;
 
 export function markDirty(): void {
@@ -54,7 +57,6 @@ export function markDirty(): void {
 export function toggleFocus(position: { string: number; fret: number } | null): void {
   const same = position && state.focus?.string === position.string && state.focus.fret === position.fret;
   state.focus = same ? null : position;
-  markDirty();
 }
 
 export function consumeDirty(): boolean {

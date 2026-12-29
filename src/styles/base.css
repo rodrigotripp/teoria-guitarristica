@@ -1,0 +1,57 @@
+/* Base: página, lienzo y utilidades compartidas */
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #1e1e2e; /* igual que el fondo de la escena: así no se ve una franja al desplazar el diagrama 2D */
+  font-family: system-ui, sans-serif;
+}
+
+canvas {
+  display: block;
+}
+
+#board2d-scroll {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  background: #1e1e2e;
+}
+
+#board2d {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  margin: auto;
+}
+
+[hidden],
+[data-level-hidden],
+[data-section-hidden] {
+  display: none !important;
+}
+
+/* Texto solo para lectores de pantalla */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#board2d .marker {
+  cursor: pointer;
+}
+
+/* Un círculo con el foco del teclado se distingue por su borde, porque un contorno sobre un grupo SVG no siempre se ve */
+.marker:focus-visible {
+  outline: none;
+}
+
+.marker:focus-visible circle {
+  stroke: #ffffff;
+  stroke-width: 4;
+}

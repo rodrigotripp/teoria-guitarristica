@@ -1,0 +1,116 @@
+/* Entrenamiento de oído */
+
+/* Entrenamiento de oído */
+#train .train-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+#train button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #313244;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#train button:disabled {
+  cursor: default;
+}
+
+#train button:not(:disabled):hover {
+  filter: brightness(1.2);
+}
+
+#train .primary {
+  background: #f59e0b;
+  color: #111;
+  font-weight: 600;
+}
+
+#train .link {
+  padding: 0;
+  background: none;
+  color: #89b4fa;
+  text-decoration: underline;
+}
+
+#train .options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+
+#train .option {
+  text-align: left;
+}
+
+#train .option.right {
+  background: #2f6b3f;
+  color: #fff;
+}
+
+#train .option.wrong {
+  background: #7d2f3d;
+  color: #fff;
+}
+
+#train .train-result {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border-left: 3px solid #a6e3a1;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+#train .train-result.miss {
+  border-left-color: #f38ba8;
+}
+
+#train .train-chord {
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+#train .train-stats {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #45475a;
+  color: #9399b2;
+}
+
+#train .train-mixup {
+  color: #f9e2af;
+}
+
+#train .train-warn {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(249, 226, 175, 0.12);
+  color: #f9e2af;
+}
+
+#train .train-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+#train .train-tabs button[aria-pressed='true'] {
+  background: #f59e0b;
+  color: #111;
+  font-weight: 600;
+}
+
+#train .mini-board {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin-top: 8px;
+}

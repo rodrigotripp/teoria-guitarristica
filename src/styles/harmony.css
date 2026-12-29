@@ -1,0 +1,199 @@
+/* Panel de armonía: rueda, acordes diatónicos, progresiones y movimiento de la mano */
+
+#harmony .motion {
+  margin-top: 10px;
+}
+
+#harmony .move {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+#harmony .move small {
+  color: #9399b2;
+  font-size: 11px;
+}
+
+#harmony .move em {
+  margin-left: auto;
+  font-style: normal;
+  color: #f9e2af;
+}
+
+#harmony .move.held {
+  color: #ffffff;
+}
+
+#harmony .move.held em {
+  color: #a6e3a1;
+}
+
+#harmony .string-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #313244;
+  font-size: 10px;
+}
+
+#harmony .key-line {
+  margin: 6px 0 10px;
+  font-weight: 600;
+}
+
+#harmony .wheel {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  margin: 0 auto;
+}
+
+#harmony .seg {
+  cursor: pointer;
+  outline: none;
+}
+
+#harmony .seg path {
+  fill: #2a2b3c;
+  stroke: #11111b;
+  stroke-width: 2;
+}
+
+#harmony .seg text {
+  fill: #a6adc8;
+  pointer-events: none;
+}
+
+#harmony .seg.family path {
+  fill: #45475a;
+}
+
+#harmony .seg.family text {
+  fill: #cdd6f4;
+}
+
+#harmony .seg.tonic path {
+  fill: #f59e0b;
+}
+
+#harmony .seg.tonic text {
+  fill: #111;
+  font-weight: 700;
+}
+
+#harmony .seg:hover path,
+#harmony .seg:focus-visible path {
+  stroke: #cdd6f4;
+}
+
+#harmony .wheel-key {
+  fill: #cdd6f4;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+#harmony .wheel-sig {
+  fill: #9399b2;
+  font-size: 10px;
+}
+
+#harmony .chord-grid,
+#harmony .steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#harmony .chord,
+#harmony .chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 40px;
+  padding: 4px 6px;
+  border: 0;
+  border-top: 3px solid transparent;
+  border-radius: 4px;
+  background: #313244;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#harmony .chord small,
+#harmony .chip small {
+  color: #9399b2;
+  font-size: 10px;
+}
+
+#harmony .fn-tonic {
+  border-top-color: #a6e3a1;
+}
+
+#harmony .fn-sub {
+  border-top-color: #89b4fa;
+}
+
+#harmony .fn-dom {
+  border-top-color: #f38ba8;
+}
+
+#harmony .chord.active,
+#harmony .chip.active {
+  background: #f59e0b;
+  color: #111;
+}
+
+#harmony .chord.active small,
+#harmony .chip.active small {
+  color: #3b2a07;
+}
+
+#harmony .step-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#harmony .step-nav .steps {
+  flex: 1;
+}
+
+#harmony .nav {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #313244;
+  color: inherit;
+  cursor: pointer;
+}
+
+#harmony .nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#harmony .action {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #313244;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#harmony .action:hover,
+#harmony .chord:hover,
+#harmony .chip:hover,
+#harmony .nav:not(:disabled):hover {
+  filter: brightness(1.2);
+}

@@ -1,0 +1,209 @@
+/* Barra de controles: pestañas de sección, ajustes y grupos de selectores */
+
+#controls {
+  position: fixed;
+  z-index: 2; /* va antes que el mástil en el documento (para el orden de tabulación) y por eso hay que subirlo */
+  top: 16px;
+  left: 16px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: rgba(17, 17, 27, 0.88);
+  border-radius: 10px;
+  color: #cdd6f4;
+  font-size: 13px;
+}
+
+/* Ancho fijo: si la barra se ajustara a su contenido, cambiaría de tamaño al pasar de una sección a otra */
+#controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: calc(100vw - 32px);
+}
+
+/* Arriba, lo que no cambia con lo que se hace: las secciones y los ajustes generales */
+#topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+#sections {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #11111b;
+}
+
+/* Cada sección es una pestaña; la activa se deduce del estado (ver sections.ts) */
+#controls #sections button {
+  padding: 8px 16px;
+  background: transparent;
+  color: #9399b2;
+  font-weight: 600;
+}
+
+#controls #sections button[data-active] {
+  background: #f59e0b;
+  color: #111;
+}
+
+#controls .settings {
+  align-items: flex-end;
+}
+
+#display-error {
+  color: #f9e2af;
+  font-size: 12px;
+}
+
+/* En Train el panel lateral lo contiene todo: los controles de la sección no pintan nada */
+body[data-section='train'] #controls-body {
+  display: none !important;
+}
+
+#controls-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; /* un grupo de varias filas (las partes del acorde) no debe arrastrar a los demás hacia abajo */
+  gap: 10px 20px;
+}
+
+/* Cada grupo es una unidad que se parte entera a la fila siguiente, no control a control */
+#controls .group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+
+#controls .group:not(:has(> :not([hidden], [data-level-hidden], [data-section-hidden]))) {
+  display: none;
+}
+
+/* La etiqueta va encima: así todos los controles alinean por la base sin importar lo larga que sea */
+#controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #9399b2;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+select,
+#controls button,
+#controls summary {
+  font: inherit;
+}
+
+select {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #45475a;
+  border-radius: 6px;
+  background: #313244;
+  color: #cdd6f4;
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: 0;
+  color-scheme: dark; /* la lista desplegable del sistema también sale oscura */
+}
+
+select:disabled {
+  opacity: 0.5;
+}
+
+#controls select {
+  min-width: 7rem;
+}
+
+#controls-toggle {
+  display: none;
+}
+
+#display-options {
+  align-self: flex-end;
+}
+
+#display-options summary {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #313244;
+  color: #cdd6f4;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+#display-options summary::-webkit-details-marker {
+  display: none;
+}
+
+#display-options summary::after {
+  content: ' ▾';
+}
+
+#display-options[open] summary::after {
+  content: ' ▴';
+}
+
+#display-options {
+  position: relative;
+}
+
+/* Desplegado flota bajo el botón: si empujara el resto, la barra de arriba cambiaría de altura al abrirlo */
+#display-options .group {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  width: max-content;
+  padding: 12px;
+  border-radius: 8px;
+  background: #11111b;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+/* Un solo estilo para todos los botones de acción; el foco con teclado debe verse siempre */
+#controls button:not(#controls-toggle),
+#sound button,
+#info-toggle {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #313244;
+  color: #cdd6f4;
+  cursor: pointer;
+}
+
+#controls button:not(#controls-toggle):hover,
+#sound button:hover,
+#info-toggle:hover,
+#display-options summary:hover {
+  filter: brightness(1.2);
+}
+
+:is(button, select, summary, input, .seg, .marker):focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* Las partes del acorde comparten fila con la raíz y se parten entre ellas, en lugar de saltar enteras a otra fila */
+#controls #build-group {
+  flex: 1 1 320px;
+}
+
+/* Aviso de que el acorde tiene más notas que cuerdas: ocupa su propia línea bajo las partes */
+#controls .build-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: #f9e2af;
+  font-size: 12px;
+}

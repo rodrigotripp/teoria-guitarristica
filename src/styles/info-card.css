@@ -1,0 +1,116 @@
+/* Tarjeta de información, sonido y pista de primera visita */
+
+#info-card {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  max-width: 320px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  background: rgba(17, 17, 27, 0.85);
+  border-radius: 8px;
+  color: #cdd6f4;
+  font-size: 14px;
+  line-height: 1.5;
+  /* Con comparaciones y notas elegidas la tarjeta crece: se limita y se desplaza antes que tapar el mástil */
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+#tip {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #45475a;
+  color: #9399b2;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+#tip button {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #313244;
+  color: #cdd6f4;
+  font: inherit;
+  cursor: pointer;
+}
+
+#info-card #sound {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #45475a;
+}
+
+#sound .sound-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+#sound .sound-row:first-child {
+  margin-top: 0;
+}
+
+#sound button {
+  padding: 4px 10px;
+}
+
+#sound button.playing {
+  background: #f59e0b;
+  color: #111;
+}
+
+#sound input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #f59e0b;
+}
+
+#sound .hint {
+  margin: 4px 0 0;
+  color: #9399b2;
+  font-size: 12px;
+}
+
+#info .info-title {
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+#info .info-label {
+  display: inline-block;
+  min-width: 60px;
+  color: #9399b2;
+}
+
+#info .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#info .swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+#info .swatch.ring {
+  box-sizing: border-box;
+  border: 2px solid #ffffff;
+}
+
+#info .focus {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #45475a;
+}

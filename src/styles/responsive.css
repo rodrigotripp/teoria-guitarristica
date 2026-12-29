@@ -1,0 +1,178 @@
+/* Pantallas estrechas: tarjeta plegable y menú móvil */
+
+/* En pantallas estrechas la tarjeta tapa las cuerdas al aire: se pliega a una línea y se abre bajo demanda */
+#info-toggle {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  #info-toggle {
+    display: block;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  #info-card[data-collapsed] #info > :not(.info-title),
+  #info-card[data-collapsed] #sound,
+  #info-card[data-collapsed] #tip {
+    display: none;
+  }
+
+  #info-card:not([data-collapsed]) {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  #info .info-title {
+    padding-right: 72px;
+  }
+}
+
+/* Móvil: el panel se colapsa tras un botón y se abre como cuadrícula de 2 columnas */
+@media (max-width: 720px) {
+  #controls {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    padding: 8px;
+  }
+
+  #controls-toggle {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: #313244;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+
+  #controls-toggle::after {
+    content: '▾';
+    float: right;
+  }
+
+  #controls[data-open] #controls-toggle::after {
+    content: '▴';
+  }
+
+  /* La barra de arriba se deshace: las pestañas siempre se ven y los ajustes y controles esperan tras "Options" */
+  #controls {
+    gap: 8px;
+  }
+
+  #topbar {
+    display: contents;
+  }
+
+  #sections {
+    order: 0;
+  }
+
+  #sections button {
+    flex: 1;
+    padding: 10px 4px !important;
+  }
+
+  #controls-toggle {
+    order: 1;
+  }
+
+  #controls .settings {
+    order: 2;
+  }
+
+  #controls-body {
+    order: 3;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    max-height: calc(100vh - 170px);
+    overflow-y: auto;
+  }
+
+  #controls:not([data-open]) .settings {
+    display: none;
+  }
+
+  #controls[data-open] #controls-body {
+    display: flex;
+  }
+
+  /* Dos columnas que comparten ancho: los selectores largos se recortan con puntos en lugar de salirse */
+  #controls .group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  #controls select {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 8px;
+    font-size: 16px; /* evita el zoom automático de iOS al enfocar */
+    text-overflow: ellipsis;
+  }
+
+  #controls button:not(#controls-toggle),
+  #display-options summary {
+    padding: 10px 12px;
+  }
+
+  #display-options {
+    grid-column: 1 / -1;
+  }
+
+  #display-options .group {
+    position: static;
+    width: auto;
+    margin-top: 8px;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  #display-options summary {
+    text-align: center;
+  }
+
+  /* El diagrama 2D no se encoge hasta ser ilegible: conserva su tamaño y se desplaza */
+  #board2d {
+    width: 900px;
+    height: auto;
+  }
+
+  #info-card {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    max-width: none;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  /* En móvil el panel de armonía es una hoja inferior; la tarjeta de información se oculta mientras está abierto */
+  #harmony,
+  #train {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 62vh;
+  }
+
+  #harmony .wheel {
+    max-width: 230px;
+  }
+
+  body[data-harmony] #info-card,
+  body[data-train] #info-card {
+    display: none;
+  }
+}

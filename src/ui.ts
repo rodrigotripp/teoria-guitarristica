@@ -6,7 +6,7 @@ import { createBuildControls } from './buildControls';
 import { saveState } from './persistence';
 import { currentSection } from './sections';
 import { activeChord, chordSize } from './selection';
-import { markDirty, state, toggleFocus } from './state';
+import { state, toggleFocus } from './state';
 import type { Display, LabelMode } from './state';
 import { diatonicChords } from './theory/chords';
 import type { Notation } from './theory/notes';
@@ -28,12 +28,8 @@ function optionalNumber(value: string): number | null {
   return value === '' ? null : Number(value);
 }
 
-// Todo cambio de un selector acaba pidiendo recalcular los marcadores
 function onChange(select: HTMLSelectElement, handler: () => void): void {
-  select.addEventListener('change', () => {
-    handler();
-    markDirty();
-  });
+  select.addEventListener('change', handler);
 }
 
 let closeControlsPanel: () => void = () => {};
@@ -53,7 +49,6 @@ function initPanel(): void {
     toggle.setAttribute('aria-expanded', String(open));
     if (open && state.panel) {
       state.panel = null;
-      markDirty();
     }
   }
   closeControlsPanel = () => setOpen(false);
@@ -137,7 +132,6 @@ function initDisplayToggle(): () => void {
   select.addEventListener('change', () => {
     state.display = select.value as Display;
     apply();
-    markDirty();
   });
   return () => {
     state.display = '2d';
@@ -146,7 +140,6 @@ function initDisplayToggle(): () => void {
     error.textContent = '3D unavailable. Showing 2D; reload and select 3D to retry.';
     error.hidden = false;
     apply();
-    markDirty();
   };
 }
 
@@ -412,7 +405,6 @@ function initSections(syncControls: () => void): () => void {
       state.degree = null;
     }
     syncControls();
-    markDirty();
   }
   byId('tab-explore').addEventListener('click', () => show('explore'));
   byId('tab-build').addEventListener('click', () => show('build'));

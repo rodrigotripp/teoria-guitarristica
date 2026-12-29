@@ -1,7 +1,7 @@
 import { button, h } from './dom';
 import { saveSoundPrefs } from './persistence';
 import type { Playback } from './playback';
-import { markDirty, state } from './state';
+import { state } from './state';
 import { createChordExercise } from './trainChords';
 import type { Exercise, Round } from './trainExercise';
 import { createIntervalExercise } from './trainIntervals';
@@ -73,7 +73,6 @@ export function createTrain(
       state.panel = null;
     }
     applyOpen();
-    markDirty();
     if (open) draw();
   }
 
@@ -137,7 +136,6 @@ export function createTrain(
       button('link', 'Unmute', () => {
         state.sound.enabled = true;
         saveSoundPrefs();
-        markDirty();
         draw();
       }),
     );

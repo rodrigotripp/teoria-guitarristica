@@ -1,4 +1,11 @@
-import './style.css';
+// El orden importa: las reglas de igual especificidad se resuelven por la última
+import './styles/base.css';
+import './styles/controls.css';
+import './styles/info-card.css';
+import './styles/panels.css';
+import './styles/harmony.css';
+import './styles/responsive.css';
+import './styles/train.css';
 import { POSITIONS } from './config';
 import { describeSelection } from './description';
 import { createHarmony } from './harmony';

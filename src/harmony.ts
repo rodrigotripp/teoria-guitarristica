@@ -4,7 +4,7 @@ import { ROLE_LABELS, STRINGS } from './config';
 import { degreeRootName, nameOf, spelledName } from './naming';
 import { progressionMotion, currentTuning } from './selection';
 import { closeControls } from './ui';
-import { markDirty, state } from './state';
+import { state } from './state';
 import { chordFunction, diatonicChords } from './theory/chords';
 import type { DiatonicChord } from './theory/chords';
 import {
@@ -41,7 +41,6 @@ export function createHarmony(
 
   function commit(): void {
     syncControls();
-    markDirty();
   }
 
   // El panel se abre o se cierra desde aquí, pero también desde fuera (el nivel o un enlace guardado lo dejan cerrado o abierto)
@@ -60,7 +59,6 @@ export function createHarmony(
       state.panel = null;
     }
     applyOpen();
-    markDirty();
   }
 
   function selectKey(key: Key): void {
@@ -120,7 +118,6 @@ export function createHarmony(
       applyStep(Math.min(index, state.progression.chords.length - 1));
       return;
     }
-    markDirty();
   }
 
   function showFifth(): void {

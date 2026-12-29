@@ -4,7 +4,7 @@ import { availableShapes } from './levels';
 import { nameOf, spelledName } from './naming';
 import type { Playback } from './playback';
 import { currentTuning } from './selection';
-import { markDirty, state, toggleFocus } from './state';
+import { state, toggleFocus } from './state';
 import { buildFromIntervals, chordCharacter } from './theory/builder';
 import { CHORD_SYMBOLS } from './theory/chords';
 import { chordIntervalName } from './theory/intervals';
@@ -64,7 +64,6 @@ export function createChordExercise(deps: {
     state.fretWindow = zone >= 0 ? zone : null;
     toggleFocus(null);
     deps.syncControls();
-    markDirty();
     deps.leavePanel();
   }
 

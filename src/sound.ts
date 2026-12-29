@@ -1,15 +1,10 @@
+import { button as domButton } from './dom';
 import type { Playback } from './playback';
 import { saveSoundPrefs } from './persistence';
-import { activeChord } from './selection';
-import { state } from './state';
+import { activeChord, activeComparison } from './selection';
+import { markDirty, state } from './state';
 
-function button(label: string, onClick: () => void): HTMLButtonElement {
-  const node = document.createElement('button');
-  node.type = 'button';
-  node.textContent = label;
-  node.addEventListener('click', onClick);
-  return node;
-}
+const button = (label: string, onClick: () => void): HTMLButtonElement => domButton('', label, onClick);
 
 function row(...children: HTMLElement[]): HTMLElement {
   const node = document.createElement('div');
@@ -25,6 +20,7 @@ export function createSoundPanel(container: HTMLElement, playback: Playback): ()
     if (!state.sound.enabled) playback.stopLoop();
     saveSoundPrefs();
     render();
+    markDirty();
   });
   const volume = document.createElement('input');
   volume.type = 'range';
@@ -62,18 +58,27 @@ export function createSoundPanel(container: HTMLElement, playback: Playback): ()
 
   function render(): void {
     mute.textContent = state.sound.enabled ? '🔊 Sound on' : '🔇 Muted';
+    mute.setAttribute('aria-pressed', String(state.sound.enabled));
+    mute.title = state.sound.enabled ? 'Mute' : 'Unmute';
     volume.value = String(state.sound.volume);
     volume.disabled = !state.sound.enabled;
 
     const chord = activeChord() !== null;
+    const other = activeComparison();
     const progression = state.progression !== null;
     const looping = playback.isLooping();
-    const next = `${chord ? 'chord' : 'scale'}|${progression}|${looping}`;
+    const next = `${chord ? 'chord' : 'scale'}|${progression}|${looping}|${other ? `${state.shape}/${other.name}` : ''}`;
     if (next !== signature) {
       signature = next;
       const buttons: HTMLElement[] = [];
       if (chord) {
         buttons.push(button('▶ Strum', playback.strum), button('▶ Arpeggio', playback.arpeggio));
+      } else if (other) {
+        buttons.push(
+          button(`▶ ${state.shape}`, () => playback.playComparison('a')),
+          button(`▶ ${other.name}`, () => playback.playComparison('b')),
+          button('▶ Both', () => playback.playComparison('both')),
+        );
       } else {
         buttons.push(button('▶ Play scale', playback.playScale));
       }

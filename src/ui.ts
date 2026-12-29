@@ -1,8 +1,10 @@
 import { FRET_WINDOWS, STRINGS } from './config';
 import { atLeast, availableShapes, availableViews, enforceLevel, LEVEL_LABELS, LEVELS } from './levels';
 import type { Level } from './levels';
-import { nameOf } from './naming';
+import { degreeRootName, nameOf } from './naming';
+import { createBuildControls } from './buildControls';
 import { saveState } from './persistence';
+import { currentSection } from './sections';
 import { activeChord, chordSize } from './selection';
 import { markDirty, state, toggleFocus } from './state';
 import type { Display, LabelMode } from './state';
@@ -12,7 +14,9 @@ import { SHAPES } from './theory/shapes';
 import type { View } from './theory/shapes';
 import { TUNINGS } from './theory/tunings';
 
-const SHAPE_LABELS: Record<View, string> = { scale: 'Scale', mode: 'Mode', chord: 'Chord', triad: 'Triad' };
+const SHAPE_LABELS: Record<View, string> = {
+  scale: 'Scale', mode: 'Mode', chord: 'Chord', triad: 'Triad', build: 'Build chord',
+};
 const INVERSION_LABELS = ['Root position', '1st inversion', '2nd inversion', '3rd inversion', '4th inversion'];
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -47,12 +51,17 @@ function initPanel(): void {
   function setOpen(open: boolean): void {
     panel.toggleAttribute('data-open', open);
     toggle.setAttribute('aria-expanded', String(open));
-    if (open && state.harmony.open) {
-      state.harmony.open = false;
+    if (open && state.panel) {
+      state.panel = null;
       markDirty();
     }
   }
   closeControlsPanel = () => setOpen(false);
+
+  // La barra cambia de altura con la sección y el nivel: el diagrama 2D se coloca según dónde acaba de verdad
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--bar-bottom', `${Math.ceil(panel.getBoundingClientRect().bottom)}px`);
+  }).observe(panel);
 
   toggle.addEventListener('click', () => setOpen(!panel.hasAttribute('data-open')));
   // En fase de captura: OrbitControls gestiona el canvas por su cuenta y no debe impedir que el menú se cierre
@@ -82,6 +91,35 @@ function initInfoCard(): void {
   });
 }
 
+const TIP_KEY = 'guitar-theory-tip-seen';
+let hideTip: () => void = () => {};
+
+// La primera vez nada dice que las notas se pulsan: una pista que desaparece sola al hacerlo y no vuelve
+export function dismissTip(): void {
+  hideTip();
+}
+
+function initTip(): void {
+  const tip = byId('tip');
+  let seen = false;
+  try {
+    seen = localStorage.getItem(TIP_KEY) === '1';
+  } catch {
+    // Sin almacenamiento la pista sale en cada visita, que es inofensivo
+  }
+  tip.hidden = seen;
+  hideTip = () => {
+    if (tip.hidden) return;
+    tip.hidden = true;
+    try {
+      localStorage.setItem(TIP_KEY, '1');
+    } catch {
+      // Ídem
+    }
+  };
+  byId('tip-dismiss').addEventListener('click', hideTip);
+}
+
 function initDisplayToggle(): () => void {
   const canvas = byId('game');
   const board2d = byId('board2d-scroll');
@@ -90,6 +128,8 @@ function initDisplayToggle(): () => void {
 
   function apply(): void {
     select.value = state.display;
+    document.body.dataset.display = state.display;
+    byId('reset-view').hidden = state.display !== '3d';
     canvas.toggleAttribute('hidden', state.display !== '3d');
     board2d.toggleAttribute('hidden', state.display !== '2d');
   }
@@ -140,11 +180,24 @@ function initSelectors(): () => void {
   const inversionSelect = byId<HTMLSelectElement>('inversion');
   const backdropWrap = byId('backdrop-wrap');
   const backdropSelect = byId<HTMLSelectElement>('backdrop');
+  const compareWrap = byId('compare-wrap');
+  const compareSelect = byId<HTMLSelectElement>('compare');
   const fretWindowSelect = byId<HTMLSelectElement>('fret-window');
   const tuningSelect = byId<HTMLSelectElement>('tuning');
   const notationSelect = byId<HTMLSelectElement>('notation');
   const accidentalsSelect = byId<HTMLSelectElement>('accidentals');
   const labelsSelect = byId<HTMLSelectElement>('labels');
+  const viewWrap = byId('view-wrap');
+  const shapeWrap = byId('shape-wrap');
+  const build = createBuildControls({ refresh: refreshChordControls, sync: syncControls });
+
+  // En Build la vista y la forma las pone el propio acorde, así que sus selectores sobran
+  function refreshBuildControls(): void {
+    const building = state.view === 'build';
+    viewWrap.hidden = building;
+    shapeWrap.hidden = building;
+    build.refresh();
+  }
 
   // Lo que se ofrece depende del nivel; el HTML marca cada control con el nivel mínimo en data-min-level
   function applyLevelVisibility(): void {
@@ -164,8 +217,11 @@ function initSelectors(): () => void {
   }
 
   function fillViews(): void {
+    // Construir acordes tiene su propia sección: en este selector solo quedan las vistas de explorar
     viewSelect.replaceChildren(
-      ...availableViews(state.level).map((view) => new Option(SHAPE_LABELS[view], view, false, view === state.view)),
+      ...availableViews(state.level)
+        .filter((view) => view !== 'build')
+        .map((view) => new Option(SHAPE_LABELS[view], view, false, view === state.view)),
     );
   }
 
@@ -187,7 +243,7 @@ function initSelectors(): () => void {
     degreeSelect.replaceChildren(
       new Option('None', '', false, state.degree === null),
       ...chords.map((chord) => {
-        const label = `${chord.numeral} – ${nameOf(chord.root)}${chord.suffix}`;
+        const label = `${chord.numeral} – ${degreeRootName(state.root, SHAPES.mode[state.shape] ?? [], chord.degree)}${chord.suffix}`;
         return new Option(label, String(chord.degree), false, chord.degree === state.degree);
       }),
     );
@@ -198,7 +254,7 @@ function initSelectors(): () => void {
     const sets = size === 0 ? [] : Array.from({ length: STRINGS - size + 1 }, (_, i) => i);
     stringSetSelect.replaceChildren(
       new Option('All strings', '', false, state.stringSet === null),
-      ...sets.map((i) => new Option(`${i + 1}–${i + size}`, String(i), false, i === state.stringSet)),
+      ...sets.map((i) => new Option(`Strings ${i + 1}–${i + size}`, String(i), false, i === state.stringSet)),
     );
   }
 
@@ -218,20 +274,35 @@ function initSelectors(): () => void {
     );
   }
 
+  // Se compara con otra forma del mismo catálogo (escala con escala, modo con modo); la actual no se ofrece
+  function fillCompare(): void {
+    const names = availableShapes(state.view, state.level).filter((name) => name !== state.shape);
+    compareSelect.replaceChildren(
+      new Option('None', '', false, state.compare === null),
+      ...names.map((name) => new Option(name, name, false, name === state.compare)),
+    );
+  }
+
   // Cuerdas, inversión y fondo solo tienen sentido con un acorde en pantalla, y sus opciones dependen de cuántas notas tiene
   function refreshChordControls(): void {
     const size = chordSize();
     // Al pasar de una tríada a un acorde de 7ª (o al revés) la selección anterior puede dejar de existir
     if (state.stringSet !== null && state.stringSet > STRINGS - size) state.stringSet = null;
     if (state.inversion !== null && state.inversion >= size) state.inversion = null;
+    const comparable = (state.view === 'scale' || state.view === 'mode') && activeChord() === null;
+    const stale = state.compare !== null && !availableShapes(state.view, state.level).includes(state.compare);
+    if (!comparable || stale || state.compare === state.shape) state.compare = null;
     fillStringSets(size);
     fillInversions(size);
     fillBackdrop();
+    fillCompare();
+    compareWrap.hidden = !comparable;
     degreeWrap.hidden = state.view !== 'mode';
     stringSetWrap.hidden = activeChord() === null;
     backdropWrap.hidden = activeChord() === null;
     // En una progresión la forma la elige la cercanía al acorde anterior, no la inversión
     inversionWrap.hidden = activeChord() === null || state.stringSet === null || state.progression !== null;
+    refreshBuildControls();
   }
 
   function syncControls(): void {
@@ -244,6 +315,7 @@ function initSelectors(): () => void {
     labelsSelect.value = state.labels;
     fretWindowSelect.value = state.fretWindow === null ? '' : String(state.fretWindow);
     fillViews();
+    build.fillPresets();
     fillRoots();
     fillShapes();
     fillDegrees();
@@ -296,6 +368,9 @@ function initSelectors(): () => void {
   onChange(backdropSelect, () => {
     state.backdrop = backdropSelect.value === 'key';
   });
+  onChange(compareSelect, () => {
+    state.compare = compareSelect.value === '' ? null : compareSelect.value;
+  });
   onChange(fretWindowSelect, () => {
     state.fretWindow = optionalNumber(fretWindowSelect.value);
   });
@@ -321,10 +396,49 @@ function initSelectors(): () => void {
   return syncControls;
 }
 
-export function initUi(): { syncControls: () => void; fallbackTo2d: () => void } {
+// Las pestañas Harmony y Train abren su panel por su cuenta; Explore y Build solo cambian la vista. Devuelve la función
+// que refleja la sección actual (qué pestaña está activa y qué controles se ven), que depende del estado y no de un clic.
+function initSections(syncControls: () => void): () => void {
+  const tabs = [...document.querySelectorAll<HTMLElement>('#sections button')];
+
+  function show(section: 'explore' | 'build'): void {
+    state.panel = null;
+    state.progression = null;
+    // Al salir de Build se vuelve a una vista de explorar; al entrar, el acorde ya montado se conserva
+    const view: View = section === 'build' ? 'build' : state.view === 'build' ? 'chord' : state.view;
+    if (view !== state.view) {
+      state.view = view;
+      state.shape = availableShapes(view, state.level)[0] ?? '';
+      state.degree = null;
+    }
+    syncControls();
+    markDirty();
+  }
+  byId('tab-explore').addEventListener('click', () => show('explore'));
+  byId('tab-build').addEventListener('click', () => show('build'));
+
+  return () => {
+    const section = currentSection();
+    document.body.dataset.section = section;
+    document.querySelectorAll<HTMLElement>('[data-sections]').forEach((element) => {
+      const sections = (element.dataset.sections ?? '').split(' ');
+      element.toggleAttribute('data-section-hidden', !sections.includes(section));
+    });
+    for (const tab of tabs) {
+      const active = tab.dataset.section === section;
+      tab.toggleAttribute('data-active', active);
+      if (active) tab.setAttribute('aria-current', 'true');
+      else tab.removeAttribute('aria-current');
+    }
+  };
+}
+
+export function initUi(): { syncControls: () => void; fallbackTo2d: () => void; renderSections: () => void } {
   initPanel();
   initInfoCard();
+  initTip();
   const fallbackTo2d = initDisplayToggle();
   initShare();
-  return { syncControls: initSelectors(), fallbackTo2d };
+  const syncControls = initSelectors();
+  return { syncControls, fallbackTo2d, renderSections: initSections(syncControls) };
 }

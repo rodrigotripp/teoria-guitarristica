@@ -106,7 +106,7 @@ function createWindowBand(svg: SVGSVGElement): (zone: FretWindow | null) => void
 
 function createMarkers(svg: SVGSVGElement, onPick: (positionIndex: number) => void) {
   return POSITIONS.map(({ string, fret }, index) => {
-    const group = el('g', { class: 'marker' }, svg);
+    const group = el('g', { class: 'marker', role: 'button', tabindex: -1 }, svg);
     group.addEventListener('click', () => onPick(index));
     const circle = el(
       'circle',
@@ -125,6 +125,8 @@ function createMarkers(svg: SVGSVGElement, onPick: (positionIndex: number) => vo
   });
 }
 
+const at = (string: number, fret: number): number => string * (FRETS + 1) + fret;
+
 // Se dibuja el mástil una vez; la función devuelta solo cambia colores y textos de los marcadores
 export function createBoard2d(
   svg: SVGSVGElement,
@@ -136,18 +138,74 @@ export function createBoard2d(
   drawStrings(svg);
   const updateBand = createWindowBand(svg);
   const markers = createMarkers(svg, onPick);
+  let latest: MarkerInfo[] = [];
+  // Solo una nota está en el orden de tabulación y las flechas mueven entre las visibles: con decenas de notas,
+  // pasar por todas con Tab haría el mástil inutilizable con teclado
+  let current = -1;
+  const visible = (index: number): boolean => latest[index]?.visible === true;
+
+  function focusMarker(index: number): void {
+    current = index;
+    markers.forEach((marker, i) => marker.group.setAttribute('tabindex', i === index ? '0' : '-1'));
+    markers[index]?.group.focus();
+  }
+
+  // La nota visible más cercana en la dirección pedida: a lo largo de la cuerda, o en la cuerda de al lado
+  function neighbour(index: number, key: string): number {
+    const position = POSITIONS[index];
+    if (!position) return index;
+    const { string, fret } = position;
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const step = key === 'ArrowRight' ? 1 : -1;
+      for (let f = fret + step; f >= 0 && f <= FRETS; f += step) if (visible(at(string, f))) return at(string, f);
+      return index;
+    }
+    const step = key === 'ArrowUp' ? 1 : -1;
+    for (let s = string + step; s >= 0 && s < STRINGS; s += step) {
+      const candidates = Array.from({ length: FRETS + 1 }, (_, f) => f).filter((f) => visible(at(s, f)));
+      const closest = candidates.sort((a, b) => Math.abs(a - fret) - Math.abs(b - fret))[0];
+      if (closest !== undefined) return at(s, closest);
+    }
+    return index;
+  }
+
+  svg.addEventListener('keydown', (event) => {
+    const index = markers.findIndex((marker) => marker.group === event.target);
+    if (index < 0) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      onPick(index);
+    } else if (event.key.startsWith('Arrow')) {
+      focusMarker(neighbour(index, event.key));
+    } else {
+      return;
+    }
+    event.preventDefault();
+  });
+  svg.addEventListener('focusin', (event) => {
+    const index = markers.findIndex((marker) => marker.group === event.target);
+    if (index >= 0) current = index;
+  });
 
   return (infos) => {
+    latest = infos;
     updateBand(activeFretWindow());
+    if (!visible(current)) current = infos.findIndex((info) => info.visible);
     markers.forEach((marker, i) => {
       const info = infos[i];
-      if (!info) return;
+      const position = POSITIONS[i];
+      if (!info || !position) return;
       marker.group.style.display = info.visible ? '' : 'none';
+      marker.group.setAttribute('tabindex', i === current ? '0' : '-1');
       marker.circle.setAttribute('fill', ROLE_COLORS[info.role]);
       marker.circle.setAttribute('stroke', info.ring ? RING_COLORS[info.ring] : 'none');
       // Los nombres largos (Sol#, b3) no caben en el círculo con la tipografía normal
       marker.text.setAttribute('font-size', info.text.length > 2 ? '11' : '14');
       marker.text.textContent = info.text;
+      if (info.visible) {
+        const alias = info.text === info.name ? '' : ` (${info.text})`;
+        const chosen = info.ring === 'focus' ? ', selected' : '';
+        marker.group.setAttribute('aria-label', `${info.name}${alias}, string ${STRINGS - position.string}, fret ${position.fret}${chosen}`);
+      }
     });
   };
 }

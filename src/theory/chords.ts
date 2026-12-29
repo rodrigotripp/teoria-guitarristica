@@ -71,6 +71,10 @@ export function chordFunction(interval: number, chord: readonly number[] = []): 
   const hasThird = chord.includes(3) || chord.includes(4);
   if (hasThird && (interval === 2 || interval === 5)) return 'extension';
   if (interval === 9 && !(chord.includes(3) && chord.includes(6))) return 'extension';
+  // Las extensiones alteradas se reconocen porque el intervalo "normal" de su función ya está en el acorde
+  if (interval === 1) return 'extension'; // b9
+  if (interval === 3 && chord.includes(4)) return 'extension'; // #9, con 3ª mayor
+  if ((interval === 6 || interval === 8) && chord.includes(7)) return 'extension'; // #11 y b13, con 5ª justa
   return CHORD_FUNCTIONS[interval];
 }
 

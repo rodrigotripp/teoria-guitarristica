@@ -1,11 +1,12 @@
 import { FRET_WINDOWS, FRETS, POSITIONS, STRINGS } from './config';
 import type { FretWindow, Ring, Role } from './config';
-import { nameOf } from './naming';
+import { degreeRootName, nameOf, spelledName } from './naming';
 import { state } from './state';
+import { buildIntervals } from './theory/builder';
 import { chordFunction, diatonicChords } from './theory/chords';
 import type { ChordShape, DiatonicChord } from './theory/chords';
 import { keyScale } from './theory/harmony';
-import { chordIntervalName, degreeName, intervalName } from './theory/intervals';
+import { chordIntervalName, intervalName, scaleLabel } from './theory/intervals';
 import { noteAt, pitchClasses, semitonesFrom, STANDARD_TUNING } from './theory/notes';
 import { MODE_CHARACTERISTIC } from './theory/scales';
 import { SHAPES } from './theory/shapes';
@@ -19,6 +20,7 @@ export function currentTuning(): readonly number[] {
 
 // Chord, Triad y el grado elegido en un modo producen lo mismo: un acorde que dibujar y filtrar
 export function activeChord(): ChordShape | null {
+  if (state.view === 'build') return { root: state.root, intervals: buildIntervals(state.build) };
   if (state.view === 'chord' || state.view === 'triad') {
     return { root: state.root, intervals: SHAPES[state.view][state.shape] ?? [] };
   }
@@ -31,6 +33,20 @@ export function activeChord(): ChordShape | null {
 
 export function activeFretWindow(): FretWindow | null {
   return state.fretWindow === null ? null : (FRET_WINDOWS[state.fretWindow] ?? null);
+}
+
+export interface ActiveComparison {
+  name: string;
+  intervals: readonly number[];
+}
+
+// Solo se compara una escala con otra escala, o un modo con otro modo, sobre la misma tónica.
+// Si el valor guardado ya no sirve (cambió la vista o se eligió un acorde) simplemente no hay comparación.
+export function activeComparison(): ActiveComparison | null {
+  if (!state.compare || state.compare === state.shape || activeChord()) return null;
+  if (state.view !== 'scale' && state.view !== 'mode') return null;
+  const intervals = SHAPES[state.view][state.compare];
+  return intervals ? { name: state.compare, intervals } : null;
 }
 
 const isInside = (fret: number, zone: FretWindow | null): boolean =>
@@ -120,7 +136,8 @@ function noteRole(interval: number, chord: ChordShape | null, characteristic: nu
 export interface MarkerInfo {
   visible: boolean;
   role: Role;
-  text: string;
+  text: string; // lo que se escribe en la nota: su nombre o su intervalo, según Labels
+  name: string; // el nombre de la nota, escrito por su grado
   ring: Ring | null;
 }
 
@@ -148,22 +165,33 @@ export function focusedNote(): number | null {
 export function computeMarkers(): MarkerInfo[] {
   const intervals = SHAPES[state.view][state.shape] ?? [];
   const chord = activeChord();
+  const comparison = activeComparison();
   const tuning = currentTuning();
   // Con un acorde a la vista, todo se mide desde su raíz y no desde la tónica del modo
   const shownRoot = chord?.root ?? state.root;
   const inShape = pitchClasses(shownRoot, chord?.intervals ?? intervals);
+  const inOther = comparison ? pitchClasses(state.root, comparison.intervals) : null;
   const zone = activeFretWindow();
   const chosen = chord && state.stringSet !== null ? chosenPositions(chord, state.stringSet, zone) : null;
   const showingMode = state.view === 'mode' && !chord;
-  const characteristic = showingMode ? MODE_CHARACTERISTIC[state.shape] : undefined;
+  // Al comparar, la nota característica de un solo modo confundiría: el color ya dice qué nota es de cuál
+  const characteristic = showingMode && !comparison ? MODE_CHARACTERISTIC[state.shape] : undefined;
   const key = state.harmony.key;
   const backdropNotes = chord && state.backdrop ? pitchClasses(key.tonic, keyScale(key)) : null;
   const focus = focusedNote();
 
+  // Cada nota se nombra por el grado que tiene en la escala a la que pertenece
+  const degreeText = (note: number, scale: readonly number[]): string => scaleLabel(note, state.root, scale);
+  // La raíz con la que se escriben las demás notas: la del acorde, que en un modo se escribe por su grado
+  const rootName = shownRootName();
+  const tonicName = nameOf(key.tonic);
+
   return POSITIONS.map(({ string, fret }) => {
     const note = noteAt(string, fret, tuning);
     const id = positionKey(string, fret);
-    const inChosen = chosen ? chosen.shown.has(id) : inShape.has(note) && isInside(fret, zone);
+    const inA = inShape.has(note);
+    const inB = inOther?.has(note) ?? false;
+    const inChosen = chosen ? chosen.shown.has(id) : (inA || inB) && isInside(fret, zone);
     const inBackdrop = !inChosen && backdropNotes !== null && backdropNotes.has(note) && isInside(fret, zone);
     const isFocus = focus === note;
 
@@ -171,15 +199,63 @@ export function computeMarkers(): MarkerInfo[] {
     let intervalText: string;
     if (!inChosen) intervalText = intervalName(note, inBackdrop ? key.tonic : shownRoot);
     else if (chord) intervalText = chordIntervalName(semitonesFrom(shownRoot, note), chord.intervals);
-    else intervalText = showingMode ? degreeName(note, state.root, intervals) : intervalName(note, shownRoot);
+    else if (comparison && !inA) intervalText = degreeText(note, comparison.intervals);
+    else intervalText = degreeText(note, intervals);
+
+    // El fondo se escribe según su tonalidad; lo que no pertenece a nada que se esté mostrando, con la preferencia global
+    const name = inChosen
+      ? spelledName(rootName, note, intervalText)
+      : inBackdrop
+        ? spelledName(tonicName, note, scaleLabel(note, key.tonic, keyScale(key)))
+        : nameOf(note);
+
+    let role: Role;
+    if (!inChosen) role = inBackdrop ? 'backdrop' : 'ghost';
+    else if (comparison && semitonesFrom(state.root, note) !== 0) role = inA && inB ? 'tone' : inA ? 'onlyA' : 'onlyB';
+    else role = noteRole(semitonesFrom(shownRoot, note), chord, characteristic);
 
     return {
       visible: inChosen || inBackdrop || isFocus,
-      role: inChosen ? noteRole(semitonesFrom(shownRoot, note), chord, characteristic) : inBackdrop ? 'backdrop' : 'ghost',
-      text: state.labels === 'intervals' ? intervalText : nameOf(note),
+      role,
+      text: state.labels === 'intervals' ? intervalText : name,
+      name,
       ring: isFocus ? 'focus' : chosen?.held.has(id) ? 'held' : null,
     };
   });
+}
+
+// Cómo se escribe la raíz de lo que se está mostrando. Un acorde construido sobre un grado de un modo toma su nombre
+// de ese grado: el II de do mayor es Re y el bII de do frigio es Reb.
+export function shownRootName(): string {
+  const progression = state.progression;
+  const step = progression?.chords[progression.index];
+  if (step) {
+    const key = state.harmony.key;
+    return degreeRootName(key.tonic, keyScale(key), step.degree);
+  }
+  if (state.view === 'mode' && state.degree !== null) {
+    return degreeRootName(state.root, SHAPES.mode[state.shape] ?? [], state.degree);
+  }
+  const chord = activeChord();
+  const degree = chord ? keyDegreeOf(chord) : null;
+  if (degree !== null) return degreeRootName(state.harmony.key.tonic, keyScale(state.harmony.key), degree);
+  return nameOf(chord?.root ?? state.root);
+}
+
+const sameIntervals = (a: readonly number[], b: readonly number[]): boolean =>
+  [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join();
+
+// Un acorde de la tonalidad del círculo de quintas se nombra por su grado en ella aunque se haya elegido a mano: el VII de
+// Fa# mayor es Mi# y no Fa, igual que en la rejilla de acordes del panel
+function keyDegreeOf(chord: ChordShape): number | null {
+  const { tonic, quality } = state.harmony.key;
+  for (const size of [3, 4]) {
+    const match = diatonicChords(tonic, keyScale({ tonic, quality }), size).find(
+      (c) => c.root === chord.root && sameIntervals(c.intervals, chord.intervals),
+    );
+    if (match) return match.degree;
+  }
+  return null;
 }
 
 // Cuántas cuerdas ocupa una forma del acorde activo; decide qué grupos de cuerdas se ofrecen
@@ -194,6 +270,7 @@ export function playableVoicing(): Voicing | null {
   if (!chord) return null;
   const zone = activeFretWindow();
   // Sin grupo elegido, las cuerdas 2-4 en una tríada (o 2-5 en una 7ª): la forma más habitual
+  if (chord.intervals.length > STRINGS) return null;
   const stringSet = state.stringSet ?? Math.min(1, STRINGS - chord.intervals.length);
 
   const progression = state.progression;

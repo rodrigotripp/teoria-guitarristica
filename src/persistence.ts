@@ -3,6 +3,7 @@ import { availableShapes, availableViews, enforceLevel, LEVELS } from './levels'
 import type { Level } from './levels';
 import { state } from './state';
 import { PROGRESSIONS, resolveProgression } from './theory/harmony';
+import { BUILD_PARTS, defaultBuild } from './theory/builder';
 import type { View } from './theory/shapes';
 import { TUNINGS } from './theory/tunings';
 
@@ -30,9 +31,12 @@ export function serializeState(): string {
   put('iv', state.inversion);
   put('fw', state.fretWindow);
   put('bd', state.backdrop);
+  put('cp', state.compare);
+  // El acorde construido solo viaja en el enlace si se está construyendo, para no ensuciar el resto de enlaces
+  if (state.view === 'build') put('bc', BUILD_PARTS.map(({ part }) => state.build[part]).join(','));
   put('ky', `${state.harmony.key.tonic}${state.harmony.key.quality === 'major' ? 'M' : 'm'}`);
   put('sv', state.harmony.sevenths);
-  put('hm', state.harmony.open);
+  put('hm', state.panel === 'harmony');
   if (state.progression && state.harmony.preset !== null) {
     put('pr', state.harmony.preset);
     put('st', state.progression.index);
@@ -59,6 +63,10 @@ function applyParams(params: URLSearchParams): void {
   const shape = params.get('s');
   const shapes = availableShapes(state.view, state.level);
   state.shape = shape && shapes.includes(shape) ? shape : (shapes[0] ?? '');
+  // Un enlace puede traer una comparación que ya no existe en este nivel o catálogo: se ignora
+  const compare = params.get('cp');
+  const comparable = state.view === 'scale' || state.view === 'mode';
+  state.compare = compare && comparable && compare !== state.shape && shapes.includes(compare) ? compare : null;
 
   state.root = integer('r', 0, 11) ?? 0;
   state.degree = state.view === 'mode' ? integer('d', 0, 6) : null;
@@ -71,12 +79,20 @@ function applyParams(params: URLSearchParams): void {
   state.fretWindow = integer('fw', 0, FRET_WINDOWS.length - 1);
   state.backdrop = params.get('bd') === '1';
 
+  // Seis índices, uno por parte, cada uno dentro de las opciones de su parte; si alguno no cuadra se descarta todo
+  const parts = (params.get('bc') ?? '').split(',').map(Number);
+  const validBuild =
+    parts.length === BUILD_PARTS.length &&
+    BUILD_PARTS.every(({ options }, i) => Number.isInteger(parts[i]) && (parts[i] ?? -1) >= 0 && (parts[i] ?? 99) < options.length);
+  state.build = defaultBuild();
+  if (validBuild) BUILD_PARTS.forEach(({ part }, i) => (state.build[part] = parts[i] ?? 0));
+
   const key = /^(\d+)([Mm])$/.exec(params.get('ky') ?? '');
   if (key && Number(key[1]) <= 11) {
     state.harmony.key = { tonic: Number(key[1]), quality: key[2] === 'M' ? 'major' : 'minor' };
   }
   state.harmony.sevenths = params.get('sv') === '1';
-  state.harmony.open = params.get('hm') === '1';
+  state.panel = params.get('hm') === '1' ? 'harmony' : null;
 
   const focus = /^(\d)\.(\d+)$/.exec(params.get('fo') ?? '');
   if (focus && Number(focus[1]) < STRINGS && Number(focus[2]) <= FRETS) {

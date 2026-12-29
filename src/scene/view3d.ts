@@ -22,6 +22,7 @@ export function createView3d(onPick: (positionIndex: number) => void) {
   };
   // 'change' cubre la cámara movida por el ratón, que OrbitControls actualiza por su cuenta
   controls.addEventListener('change', invalidate);
+  controls.saveState(); // la vista de partida, a la que vuelve resetCamera
   addEventListener('resize', invalidate);
 
   // OrbitControls usa el mismo botón para arrastrar, así que un clic se distingue por lo poco que se mueve
@@ -55,6 +56,9 @@ export function createView3d(onPick: (positionIndex: number) => void) {
       invalidate();
     },
     invalidate,
+    resetCamera(): void {
+      controls.reset();
+    },
     frame(): void {
       controls.update(); // necesario cada frame para que el amortiguado termine de asentarse
       if (!needsRender) return;

@@ -1,8 +1,12 @@
 import type { DiatonicChord } from './theory/chords';
+import { defaultBuild } from './theory/builder';
 import type { Key } from './theory/harmony';
 import type { Notation } from './theory/notes';
 import type { View } from './theory/shapes';
-import type { Level } from './levels';
+import type { Level } from './theory/level';
+
+// Los paneles laterales son excluyentes: solo uno puede estar abierto
+export type Panel = 'harmony' | 'train';
 
 export type Display = '3d' | '2d';
 export type LabelMode = 'notes' | 'intervals';
@@ -14,6 +18,8 @@ export const state = {
   root: 0,
   view: 'scale' as View,
   shape: 'Major',
+  compare: null as string | null, // segunda escala o modo (misma tónica) con la que se compara `shape`
+  build: defaultBuild(), // partes del acorde que se está construyendo (vista Build)
   degree: null as number | null, // grado del modo cuya tríada se muestra
   notation: 'letter' as Notation,
   flats: false, // escribe Bb en lugar de A#; lo fija la tonalidad elegida en el círculo
@@ -25,7 +31,6 @@ export const state = {
   backdrop: false, // dibuja atenuada la escala de la tonalidad detrás del acorde
   focus: null as { string: number; fret: number } | null, // nota que el usuario pulsó en el mástil
   harmony: {
-    open: false,
     key: { tonic: 0, quality: 'major' } as Key,
     sevenths: false,
     preset: null as number | null, // índice en PROGRESSIONS
@@ -35,6 +40,7 @@ export const state = {
   progression: null as { chords: DiatonicChord[]; index: number } | null,
   // Preferencias de sonido; son del usuario y no del estado de lo que está viendo, así que no van en la URL
   sound: { enabled: true, volume: 0.8, bpm: 90 },
+  panel: null as Panel | null, // el panel abierto; Train es una sesión y no se guarda, Harmony sí
 };
 
 // Recalcular los marcadores en cada frame sería trabajo inútil: solo hace falta cuando cambia una opción

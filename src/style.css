@@ -25,12 +25,14 @@ canvas {
 }
 
 [hidden],
-[data-level-hidden] {
+[data-level-hidden],
+[data-section-hidden] {
   display: none !important;
 }
 
 #controls {
   position: fixed;
+  z-index: 2; /* va antes que el mástil en el documento (para el orden de tabulación) y por eso hay que subirlo */
   top: 16px;
   left: 16px;
   max-width: calc(100vw - 32px);
@@ -42,10 +44,62 @@ canvas {
   font-size: 13px;
 }
 
-#controls-body {
+/* Ancho fijo: si la barra se ajustara a su contenido, cambiaría de tamaño al pasar de una sección a otra */
+#controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: calc(100vw - 32px);
+}
+
+/* Arriba, lo que no cambia con lo que se hace: las secciones y los ajustes generales */
+#topbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+#sections {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #11111b;
+}
+
+/* Cada sección es una pestaña; la activa se deduce del estado (ver sections.ts) */
+#controls #sections button {
+  padding: 8px 16px;
+  background: transparent;
+  color: #9399b2;
+  font-weight: 600;
+}
+
+#controls #sections button[data-active] {
+  background: #f59e0b;
+  color: #111;
+}
+
+#controls .settings {
+  align-items: flex-end;
+}
+
+#display-error {
+  color: #f9e2af;
+  font-size: 12px;
+}
+
+/* En Train el panel lateral lo contiene todo: los controles de la sección no pintan nada */
+body[data-section='train'] #controls-body {
+  display: none !important;
+}
+
+#controls-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; /* un grupo de varias filas (las partes del acorde) no debe arrastrar a los demás hacia abajo */
   gap: 10px 20px;
 }
 
@@ -57,7 +111,7 @@ canvas {
   gap: 10px 12px;
 }
 
-#controls .group:not(:has(> :not([hidden], [data-level-hidden]))) {
+#controls .group:not(:has(> :not([hidden], [data-level-hidden], [data-section-hidden]))) {
   display: none;
 }
 
@@ -130,8 +184,21 @@ select:disabled {
   content: ' ▴';
 }
 
+#display-options {
+  position: relative;
+}
+
+/* Desplegado flota bajo el botón: si empujara el resto, la barra de arriba cambiaría de altura al abrirlo */
 #display-options .group {
-  margin-top: 8px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  width: max-content;
+  padding: 12px;
+  border-radius: 8px;
+  background: #11111b;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
 /* Un solo estilo para todos los botones de acción; el foco con teclado debe verse siempre */
@@ -153,15 +220,23 @@ select:disabled {
   filter: brightness(1.2);
 }
 
-:is(button, select, summary, input, .seg):focus-visible {
+:is(button, select, summary, input, .seg, .marker):focus-visible {
   outline: 2px solid #f59e0b;
   outline-offset: 2px;
 }
 
-#controls .actions {
-  margin-left: auto;
+/* Las partes del acorde comparten fila con la raíz y se parten entre ellas, en lugar de saltar enteras a otra fila */
+#controls #build-group {
+  flex: 1 1 320px;
 }
 
+/* Aviso de que el acorde tiene más notas que cuerdas: ocupa su propia línea bajo las partes */
+#controls .build-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: #f9e2af;
+  font-size: 12px;
+}
 #info-card {
   position: fixed;
   left: 16px;
@@ -174,12 +249,42 @@ select:disabled {
   color: #cdd6f4;
   font-size: 14px;
   line-height: 1.5;
-  pointer-events: none; /* no debe bloquear el arrastre de la cámara si queda sobre el canvas */
+  /* Con comparaciones y notas elegidas la tarjeta crece: se limita y se desplaza antes que tapar el mástil */
+  max-height: 55vh;
+  overflow-y: auto;
 }
 
-/* Los controles de sonido sí necesitan recibir clics aunque el resto de la tarjeta no */
+/* Texto solo para lectores de pantalla */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#tip {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #45475a;
+  color: #9399b2;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+#tip button {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #313244;
+  color: #cdd6f4;
+  font: inherit;
+  cursor: pointer;
+}
+
 #info-card #sound {
-  pointer-events: auto;
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid #45475a;
@@ -303,12 +408,8 @@ select:disabled {
   font-size: 10px;
 }
 
-#harmony-toggle[aria-expanded='true'] {
-  background: #f59e0b !important;
-  color: #111 !important;
-}
-
-#harmony {
+#harmony,
+#train {
   position: fixed;
   right: 16px;
   bottom: 16px;
@@ -326,12 +427,34 @@ select:disabled {
 
 /* Con el panel abierto el diagrama 2D se desplaza para no quedar tapado por él */
 @media (min-width: 721px) {
-  body[data-harmony] #board2d-scroll {
+  body[data-harmony] #board2d-scroll,
+  body[data-train] #board2d-scroll {
     right: 392px;
+  }
+
+  /* El diagrama 2D se coloca bajo la barra de controles y no centrado: así la tarjeta de información, que
+     ocupa la esquina inferior izquierda, no se monta sobre la cuerda 6. La barra cambia de altura según la
+     sección y el nivel, así que su borde inferior lo mide ui.ts (--bar-bottom). */
+  #board2d-scroll {
+    align-items: flex-start;
+    padding-top: calc(var(--bar-bottom, 150px) + 24px);
+    box-sizing: border-box;
+  }
+
+  #board2d {
+    height: auto;
+    margin: 0 auto;
+  }
+
+  /* Con el diagrama 2D la tarjeta no puede subir más que el borde inferior del mástil: su altura (0,272 veces
+     el ancho del diagrama) y el hueco de la barra se descuentan del alto de la ventana, y el resto se desplaza dentro */
+  body[data-display='2d'] #info-card {
+    max-height: clamp(150px, calc(100vh - var(--bar-bottom, 150px) - 40px - 0.272 * (100vw - 32px)), 55vh);
   }
 }
 
-#harmony .harmony-head {
+#harmony .harmony-head,
+#train .harmony-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -339,7 +462,8 @@ select:disabled {
   font-size: 15px;
 }
 
-#harmony .harmony-close {
+#harmony .harmony-close,
+#train .harmony-close {
   border: 0;
   background: none;
   color: inherit;
@@ -348,7 +472,8 @@ select:disabled {
   cursor: pointer;
 }
 
-#harmony .hint {
+#harmony .hint,
+#train .hint {
   margin: 6px 0;
   color: #9399b2;
 }
@@ -358,7 +483,8 @@ select:disabled {
   font-weight: 600;
 }
 
-#harmony .field {
+#harmony .field,
+#train .field {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -521,22 +647,19 @@ select:disabled {
   display: none;
 }
 
-@media (max-width: 900px) {
-  #info-card {
-    pointer-events: auto;
-  }
-
+@media (max-width: 1100px) {
   #info-toggle {
     display: block;
     position: absolute;
     top: 8px;
     right: 8px;
-    padding: 2px 8px;
+    padding: 6px 10px;
     font-size: 12px;
   }
 
   #info-card[data-collapsed] #info > :not(.info-title),
-  #info-card[data-collapsed] #sound {
+  #info-card[data-collapsed] #sound,
+  #info-card[data-collapsed] #tip {
     display: none;
   }
 
@@ -581,14 +704,44 @@ select:disabled {
     content: '▴';
   }
 
+  /* La barra de arriba se deshace: las pestañas siempre se ven y los ajustes y controles esperan tras "Options" */
+  #controls {
+    gap: 8px;
+  }
+
+  #topbar {
+    display: contents;
+  }
+
+  #sections {
+    order: 0;
+  }
+
+  #sections button {
+    flex: 1;
+    padding: 10px 4px !important;
+  }
+
+  #controls-toggle {
+    order: 1;
+  }
+
+  #controls .settings {
+    order: 2;
+  }
+
   #controls-body {
+    order: 3;
     display: none;
     flex-direction: column;
     align-items: stretch;
     gap: 14px;
-    margin-top: 10px;
-    max-height: calc(100vh - 96px);
+    max-height: calc(100vh - 170px);
     overflow-y: auto;
+  }
+
+  #controls:not([data-open]) .settings {
+    display: none;
   }
 
   #controls[data-open] #controls-body {
@@ -610,17 +763,21 @@ select:disabled {
     text-overflow: ellipsis;
   }
 
-  #controls .actions {
-    margin-left: 0;
-  }
-
   #controls button:not(#controls-toggle),
   #display-options summary {
     padding: 10px 12px;
   }
 
   #display-options {
-    align-self: stretch;
+    grid-column: 1 / -1;
+  }
+
+  #display-options .group {
+    position: static;
+    width: auto;
+    margin-top: 8px;
+    padding: 0;
+    box-shadow: none;
   }
 
   #display-options summary {
@@ -643,7 +800,8 @@ select:disabled {
   }
 
   /* En móvil el panel de armonía es una hoja inferior; la tarjeta de información se oculta mientras está abierto */
-  #harmony {
+  #harmony,
+  #train {
     left: 8px;
     right: 8px;
     bottom: 8px;
@@ -655,7 +813,133 @@ select:disabled {
     max-width: 230px;
   }
 
-  body[data-harmony] #info-card {
+  body[data-harmony] #info-card,
+  body[data-train] #info-card {
     display: none;
   }
+}
+
+/* Entrenamiento de oído */
+#train .train-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+#train button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #313244;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#train button:disabled {
+  cursor: default;
+}
+
+#train button:not(:disabled):hover {
+  filter: brightness(1.2);
+}
+
+#train .primary {
+  background: #f59e0b;
+  color: #111;
+  font-weight: 600;
+}
+
+#train .link {
+  padding: 0;
+  background: none;
+  color: #89b4fa;
+  text-decoration: underline;
+}
+
+#train .options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+
+#train .option {
+  text-align: left;
+}
+
+#train .option.right {
+  background: #2f6b3f;
+  color: #fff;
+}
+
+#train .option.wrong {
+  background: #7d2f3d;
+  color: #fff;
+}
+
+#train .train-result {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border-left: 3px solid #a6e3a1;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+#train .train-result.miss {
+  border-left-color: #f38ba8;
+}
+
+#train .train-chord {
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+#train .train-stats {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #45475a;
+  color: #9399b2;
+}
+
+#train .train-mixup {
+  color: #f9e2af;
+}
+
+#train .train-warn {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(249, 226, 175, 0.12);
+  color: #f9e2af;
+}
+
+#train .train-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+#train .train-tabs button[aria-pressed='true'] {
+  background: #f59e0b;
+  color: #111;
+  font-weight: 600;
+}
+
+#train .mini-board {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin-top: 8px;
+}
+
+/* Un círculo con el foco del teclado se distingue por su borde, porque un contorno sobre un grupo SVG no siempre se ve */
+.marker:focus-visible {
+  outline: none;
+}
+
+.marker:focus-visible circle {
+  stroke: #ffffff;
+  stroke-width: 4;
 }

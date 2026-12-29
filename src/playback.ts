@@ -1,20 +1,34 @@
 import { createAudioEngine } from './audio';
+import type { ScheduledNote } from './audio';
 import { markDirty, state } from './state';
-import { activeChord, currentTuning, playableVoicing } from './selection';
+import { activeChord, activeComparison, currentTuning, playableVoicing } from './selection';
 import { SHAPES } from './theory/shapes';
 import { ascendingPitches, frequencyOf, midiAt } from './theory/pitch';
 
 const STRUM_SECONDS_PER_STRING = 0.035;
 const ARPEGGIO_SECONDS_PER_NOTE = 0.22;
 const SCALE_SECONDS_PER_NOTE = 0.28;
+// Un intervalo melódico necesita aire entre sus dos notas para que la primera se oiga entera antes de la segunda
+const MELODY_SECONDS_PER_NOTE = 0.8;
 // Un acorde dura dos tiempos: con el tempo por defecto (90) son unos 1,3 s, lo bastante para oírlo antes del siguiente
 const BEATS_PER_CHORD = 2;
+
+export type PitchStyle = 'strum' | 'arpeggio' | 'melody' | 'together';
+
+const SECONDS_BETWEEN: Record<PitchStyle, number> = {
+  strum: STRUM_SECONDS_PER_STRING,
+  arpeggio: ARPEGGIO_SECONDS_PER_NOTE,
+  melody: MELODY_SECONDS_PER_NOTE,
+  together: 0,
+};
 
 export interface Playback {
   playPosition(string: number, fret: number): void;
   strum(): void;
   arpeggio(): void;
   playScale(): void;
+  playComparison(which: 'a' | 'b' | 'both'): void;
+  playPitches(pitches: number[], style: PitchStyle): void;
   startLoop(): void;
   stopLoop(): void;
   isLooping(): boolean;
@@ -62,6 +76,22 @@ export function createPlayback(deps: { goToStep: (index: number) => void }): Pla
     playScale() {
       if (activeChord()) return;
       play(ascendingPitches(state.root, SHAPES[state.view][state.shape] ?? []), SCALE_SECONDS_PER_NOTE);
+    },
+    playPitches(pitches, style) {
+      // Repetir un acorde corta el anterior: dos acordes sonando a la vez harían imposible oír cuál es cuál
+      engine.stopAll();
+      play(pitches, SECONDS_BETWEEN[style]);
+    },
+    playComparison(which) {
+      const other = activeComparison();
+      if (!other || !state.sound.enabled) return;
+      const sequence = (pitches: number[], from: number): ScheduledNote[] =>
+        pitches.map((midi, i) => ({ midi, at: from + i * SCALE_SECONDS_PER_NOTE, velocity: 1 }));
+      const a = ascendingPitches(state.root, SHAPES[state.view][state.shape] ?? []);
+      const b = ascendingPitches(state.root, other.intervals);
+      // Entre las dos escalas se deja una pausa: sin ella el final de A y el principio de B se oyen como una sola frase
+      const gap = a.length * SCALE_SECONDS_PER_NOTE + 0.5;
+      engine.schedule(which === 'a' ? sequence(a, 0) : which === 'b' ? sequence(b, 0) : [...sequence(a, 0), ...sequence(b, gap)]);
     },
     startLoop() {
       const progression = state.progression;

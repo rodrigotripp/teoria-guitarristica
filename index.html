@@ -4,73 +4,92 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>3D Guitar Theory</title>
-  <link rel="icon" href="data:,">
+  <meta name="description" content="Explore scales, modes, chords and intervals on the guitar neck in 3D or 2D, hear them, and train your ear.">
+  <meta name="theme-color" content="#1e1e2e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e1e2e'/%3E%3Cpath d='M8 4v24M16 4v24M24 4v24' stroke='%23d9d9d9' stroke-width='1.5'/%3E%3Ccircle cx='8' cy='11' r='3.2' fill='%23f59e0b'/%3E%3Ccircle cx='16' cy='19' r='3.2' fill='%2360a5fa'/%3E%3Ccircle cx='24' cy='14' r='3.2' fill='%234ade80'/%3E%3C/svg%3E">
 </head>
 <body>
-  <canvas id="game"></canvas>
-  <div id="board2d-scroll" hidden>
-    <svg id="board2d"></svg>
-  </div>
   <div id="controls">
-    <button id="controls-toggle" type="button" aria-expanded="false" aria-controls="controls-body">Options</button>
-    <div id="controls-body">
-      <div class="group" role="group" aria-label="Complexity and display">
-        <label>Level <select id="level"></select></label>
+    <div id="topbar">
+      <nav id="sections" aria-label="Sections">
+        <button id="tab-explore" type="button" data-section="explore">Explore</button>
+        <button id="tab-build" type="button" data-section="build" data-min-level="intermediate">Build</button>
+        <button id="harmony-toggle" type="button" data-section="harmony" data-min-level="intermediate" aria-expanded="false" aria-controls="harmony">Harmony</button>
+        <button id="train-toggle" type="button" data-section="train" aria-expanded="false" aria-controls="train">Train</button>
+      </nav>
+      <div class="group settings" role="group" aria-label="Settings">
+        <label title="How much is on offer: Essentials shows the basics, Advanced everything">Level <select id="level"></select></label>
         <label>Display
           <select id="display">
             <option value="3d">3D</option>
             <option value="2d">2D</option>
           </select>
         </label>
-        <span id="display-error" role="status" hidden></span>
-      </div>
-      <div class="group" role="group" aria-label="What to show">
-        <label>Root <select id="root"></select></label>
-        <label>View <select id="view"></select></label>
-        <label><span id="shape-label">Scale</span> <select id="shape"></select></label>
-        <label id="degree-wrap" data-min-level="intermediate" hidden>Degree <select id="degree"></select></label>
-      </div>
-      <div class="group" role="group" aria-label="Filters">
-        <label id="string-set-wrap" data-min-level="intermediate" hidden>Strings <select id="string-set"></select></label>
-        <label id="inversion-wrap" data-min-level="intermediate" hidden>Inversion <select id="inversion"></select></label>
-        <label id="backdrop-wrap" data-min-level="intermediate" hidden>Behind <select id="backdrop"></select></label>
-        <label data-min-level="intermediate">Frets <select id="fret-window"></select></label>
-      </div>
-      <details id="display-options">
-        <summary>Labels &amp; notation</summary>
-        <div class="group">
-          <label>Labels
-            <select id="labels">
-              <option value="notes">Notes</option>
-              <option value="intervals">Intervals</option>
-            </select>
-          </label>
-          <label>Notation
-            <select id="notation">
-              <option value="letter">C D E</option>
-              <option value="solfege">Do Re Mi</option>
-            </select>
-          </label>
-          <label data-min-level="intermediate">Accidentals
-            <select id="accidentals">
-              <option value="sharp">Sharps ♯</option>
-              <option value="flat">Flats ♭</option>
-            </select>
-          </label>
-          <label data-min-level="advanced">Tuning <select id="tuning"></select></label>
-        </div>
-      </details>
-      <div class="group actions">
-        <button id="harmony-toggle" type="button" data-min-level="intermediate" aria-expanded="false" aria-controls="harmony">Harmony</button>
+        <details id="display-options">
+          <summary>Labels &amp; notation</summary>
+          <div class="group">
+            <label>Labels
+              <select id="labels">
+                <option value="notes">Notes</option>
+                <option value="intervals">Intervals</option>
+              </select>
+            </label>
+            <label>Notation
+              <select id="notation">
+                <option value="letter">C D E</option>
+                <option value="solfege">Do Re Mi</option>
+              </select>
+            </label>
+            <label data-min-level="intermediate">Accidentals
+              <select id="accidentals">
+                <option value="sharp">Sharps ♯</option>
+                <option value="flat">Flats ♭</option>
+              </select>
+            </label>
+            <label data-min-level="advanced">Tuning <select id="tuning"></select></label>
+          </div>
+        </details>
+        <button id="reset-view" type="button" hidden>Reset view</button>
         <button id="share" type="button">Copy link</button>
       </div>
     </div>
+    <span id="display-error" role="status" hidden></span>
+    <button id="controls-toggle" type="button" aria-expanded="false" aria-controls="controls-body">Options</button>
+    <div id="controls-body">
+      <div class="group" data-sections="explore build" role="group" aria-label="What to show">
+        <label>Root <select id="root"></select></label>
+        <label id="view-wrap">View <select id="view"></select></label>
+        <label id="shape-wrap"><span id="shape-label">Scale</span> <select id="shape"></select></label>
+        <label id="degree-wrap" data-min-level="intermediate" hidden>Degree <select id="degree"></select></label>
+      </div>
+      <div class="group" id="build-group" data-sections="build" role="group" aria-label="Chord parts" hidden>
+        <label id="build-preset-wrap">Start from <select id="build-preset"></select></label>
+        <p class="build-hint" id="build-hint" hidden></p>
+      </div>
+      <div class="group" data-sections="explore build harmony" role="group" aria-label="Filters">
+        <label id="string-set-wrap" data-min-level="intermediate" hidden>Strings <select id="string-set"></select></label>
+        <label id="inversion-wrap" data-min-level="intermediate" hidden>Inversion <select id="inversion"></select></label>
+        <label id="backdrop-wrap" data-min-level="intermediate" hidden>Backdrop <select id="backdrop"></select></label>
+        <label id="compare-wrap" data-min-level="intermediate" hidden>Compare with <select id="compare"></select></label>
+        <label data-min-level="intermediate">Frets <select id="fret-window"></select></label>
+      </div>
+    </div>
   </div>
+  <h1 class="sr-only">3D Guitar Theory</h1>
+  <main>
+    <canvas id="game" role="img" aria-label="Guitar fretboard in 3D. The details card describes what is shown; choose the 2D display to move between notes with the keyboard."></canvas>
+    <div id="board2d-scroll" hidden>
+      <svg id="board2d" role="group" aria-label="Guitar fretboard. Arrow keys move between notes, Enter plays the note."></svg>
+    </div>
+  </main>
   <aside id="harmony" aria-label="Harmony" hidden></aside>
+  <aside id="train" aria-label="Ear training" hidden></aside>
   <aside id="info-card" data-collapsed>
     <button id="info-toggle" type="button" aria-expanded="false" aria-controls="info sound">Details</button>
     <div id="info" aria-live="polite"></div>
     <div id="sound"></div>
+    <p id="tip" hidden>Tip: click a note on the neck to hear it and see where else it appears.
+      <button id="tip-dismiss" type="button">Got it</button></p>
   </aside>
   <script type="module" src="/src/main.ts"></script>
 </body>

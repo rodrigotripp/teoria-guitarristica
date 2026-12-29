@@ -18,6 +18,8 @@ export function chordVoicings(
   tuning: readonly number[] = STANDARD_TUNING,
 ): Voicing[] {
   const count = intervals.length;
+  // Un acorde con más notas que cuerdas no cabe en una forma de una nota por cuerda
+  if (count > tuning.length) return [];
   // Los índices de cuerda crecen hacia las agudas, al revés que los números de cuerda de stringSet
   const bass = tuning.length - count - stringSet;
   // Un grupo de cuerdas que no cabe para este número de notas (pasa al cambiar de tríada a acorde de 7ª)

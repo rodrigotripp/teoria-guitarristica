@@ -5,13 +5,14 @@ import { createHarmony } from './harmony';
 import { createInfo } from './info';
 import { restoreState, saveState } from './persistence';
 import { createPlayback } from './playback';
+import { createTrain } from './train';
 import { createBoard2d } from './scene/fretboard2d';
 import type { View3d } from './scene/view3d';
 import { computeMarkers } from './selection';
 import type { MarkerInfo } from './selection';
 import { createSoundPanel } from './sound';
 import { consumeDirty, state, toggleFocus } from './state';
-import { initUi } from './ui';
+import { dismissTip, initUi } from './ui';
 
 // Un enlace compartido o la sesión anterior se aplica antes de crear los controles, para que nazcan ya con esos valores
 restoreState();
@@ -20,15 +21,18 @@ restoreState();
 function pick(positionIndex: number): void {
   const position = POSITIONS[positionIndex];
   if (!position) return;
+  dismissTip();
   toggleFocus({ string: position.string, fret: position.fret });
   playback.playPosition(position.string, position.fret);
 }
 
 const updateBoard2d = createBoard2d(document.getElementById('board2d') as unknown as SVGSVGElement, pick);
 const updateInfo = createInfo(document.getElementById('info') as HTMLElement);
-const { syncControls, fallbackTo2d } = initUi();
+const { syncControls, fallbackTo2d, renderSections } = initUi();
 const harmony = createHarmony(document.getElementById('harmony') as HTMLElement, syncControls);
 const playback = createPlayback({ goToStep: harmony.goToStep });
+document.getElementById('reset-view')?.addEventListener('click', () => view3d?.resetCamera());
+const train = createTrain(document.getElementById('train') as HTMLElement, syncControls, playback);
 const renderSound = createSoundPanel(document.getElementById('sound') as HTMLElement, playback);
 
 // Three.js pesa más que todo el resto: se descarga aparte y solo si se usa la vista 3D
@@ -55,8 +59,10 @@ function loop(): void {
   if (consumeDirty()) {
     latest = computeMarkers();
     updateBoard2d(latest);
-    updateInfo(describeSelection());
+    updateInfo(describeSelection(latest));
+    renderSections();
     harmony.render();
+    train.render();
     renderSound();
     view3d?.update(latest);
     saveState();

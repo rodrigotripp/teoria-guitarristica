@@ -25,6 +25,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Un test roto bloquea el despliegue igual que un error de tipos
+      - run: npm test
       # `build` ejecuta tsc antes de vite: un error de tipos bloquea el despliegue
       - run: npm run build
       - uses: actions/configure-pages@v5

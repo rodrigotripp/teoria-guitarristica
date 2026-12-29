@@ -1,11 +1,12 @@
 {
-  "name": "mi-juego",
+  "name": "guitar-theory",
   "version": "1.0.0",
-  "description": "Mi primer juego",
+  "description": "Interactive guitar music theory: scales, modes, chords and intervals on a 3D/2D fretboard, with sound and ear training",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "vitest run"
   },
   "keywords": [],
   "author": "",
@@ -13,7 +14,8 @@
   "devDependencies": {
     "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   },
   "type": "module",
   "dependencies": {
